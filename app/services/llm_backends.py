@@ -43,12 +43,20 @@ class OllamaBackend(LLMBackend):
         return f"{settings.ollama_base_url}/api/chat"
 
     def payload(self, messages: list[dict[str, str]], *, stream: bool) -> dict:
-        return {
+        options = {"temperature": settings.llm_temperature}
+        for name in ("num_gpu", "num_ctx", "num_predict"):
+            value = getattr(settings, f"ollama_{name}")
+            if value is not None:
+                options[name] = value
+        payload = {
             "model": settings.ollama_model,
             "messages": messages,
             "stream": stream,
-            "options": {"temperature": settings.llm_temperature},
+            "options": options,
         }
+        if settings.ollama_keep_alive is not None:
+            payload["keep_alive"] = settings.ollama_keep_alive
+        return payload
 
     def extract_text(self, data: dict) -> str:
         return str(data.get("message", {}).get("content", ""))

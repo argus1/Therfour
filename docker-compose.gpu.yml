@@ -1,0 +1,27 @@
+# Opt in: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+services:
+  app:
+    build:
+      target: gpu
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      WHISPER_DEVICE: ${GPU_WHISPER_DEVICE:-cuda}
+      WHISPER_COMPUTE_TYPE: ${GPU_WHISPER_COMPUTE_TYPE:-float16}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${NVIDIA_GPU_COUNT:-all}
+              capabilities: [gpu]
+
+  ollama:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${NVIDIA_GPU_COUNT:-all}
+              capabilities: [gpu]

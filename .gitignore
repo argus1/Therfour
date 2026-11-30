@@ -20,5 +20,22 @@ models/llm/Kunoichi-DPO-v2-7B-Q4_K_S-imatrix.gguf
 models/**/*.onnx
 models/**/*.onnx.json
 benchmarks/results/
+!benchmarks/results/
+benchmarks/results/*
+# Reviewed synthetic Issue #5 evidence only; keep caller/runtime reports ignored.
+!benchmarks/results/ollama_offload_qwen2_5-1_5b-q4_k_m_issue5*.json
+!benchmarks/results/ollama_offload_qwen2_5-1_5b-q4_k_m_issue5*.md
+# Reviewed synthetic Whisper CPU/CUDA evidence (no caller audio).
+!benchmarks/results/whisper_device_issue6.json
+!benchmarks/results/whisper_device_issue6.md
 third_party/audio_quality_testing_samples/
 
+.VSCodeCounter/2026-07-17_03-12-28/details.md
+.VSCodeCounter/2026-07-17_03-12-28/diff-details.md
+.VSCodeCounter/2026-07-17_03-12-28/diff.csv
+.VSCodeCounter/2026-07-17_03-12-28/diff.md
+.VSCodeCounter/2026-07-17_03-12-28/diff.txt
+.VSCodeCounter/2026-07-17_03-12-28/results.csv
+.VSCodeCounter/2026-07-17_03-12-28/results.json
+.VSCodeCounter/2026-07-17_03-12-28/results.md
+.VSCodeCounter/2026-07-17_03-12-28/results.txt

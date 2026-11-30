@@ -1,0 +1,13 @@
+# Runtime models/caches are mounted by Compose, never copied into image layers.
+models/
+benchmarks/results/
+benchmarks/benchmarks/results/
+.git/
+.venv/
+venv/
+.pytest_cache/
+**/__pycache__/
+**/*.pyc
+.env
+.env.*
+!.env.example

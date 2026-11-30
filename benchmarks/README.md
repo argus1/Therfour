@@ -1,6 +1,19 @@
 # STT Benchmark Harness
 
+For the Ollama CPU/partial-GPU/full-GPU comparison, synthetic support-turn
+workload, JSON/Markdown evidence, latency budgets, and NVIDIA/CPU recovery
+instructions, see [Ollama NVIDIA benchmarks](../Documentation/Ollama-NVIDIA.md).
+The offload matrix unloads its selected model; run it on a non-call-serving
+instance. Existing concurrency-only invocations remain supported.
+
 This folder contains a reproducible benchmark harness to compare Whisper model tiers for Therfour.
+
+For strict CPU/CUDA placement, model-load time, bilingual short/long audio,
+full-generator latency/RTF, and process GPU memory, use
+[whisper_device_benchmark.py](whisper_device_benchmark.py). It requires local
+audio and already-cached models, never silently falls back, and writes JSON
+and Markdown. See [the issue #6 validation record](../Documentation/Whisper-NVIDIA.md)
+for the measured `base`/`small` matrix, reproduction, and fallback checks.
 
 Primary comparison target:
 

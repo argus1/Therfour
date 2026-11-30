@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from app.api.routes import calls, health
 from app.core.config import settings
+from app.services.gpu_diagnostics import configure_gpu
 from app.services.ollama_bootstrap import ensure_model_loaded
 
 logging.basicConfig(
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
+    configure_gpu(settings)
     logger.info("Starting up – bootstrapping Ollama model …")
     await ensure_model_loaded()
     yield

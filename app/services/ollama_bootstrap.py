@@ -4,20 +4,22 @@ Sequence
 --------
 1. Poll ``GET /api/tags`` until Ollama is reachable (up to *ready_timeout* s).
 2. If the configured model name is already present, return immediately.
-3. Otherwise, call ``POST /api/create`` with a minimal Modelfile pointing to
-   the local GGUF path and stream progress lines to the logger.
+3. Otherwise, upload the GGUF as a content-addressed blob and call
+    ``POST /api/create`` with a files-to-digests mapping, streaming progress.
 
-The GGUF path must be readable by the Ollama process.  In Docker this means
-the ``./models`` host directory must be mounted inside the Ollama container
-(see ``docker-compose.yml``).
+The GGUF path must be readable by the application process for hashing/upload.
+Compose mounts ``./models`` into the application and also read-only into Ollama
+for manual CLI imports (see ``docker-compose.yml``).
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 from pathlib import Path
+from typing import AsyncIterator
 
 import httpx
 
@@ -67,15 +69,28 @@ async def register_model(
     gguf_path: Path,
     client: httpx.AsyncClient,
 ) -> None:
-    """Create the model in Ollama by streaming POST /api/create."""
+    """Import a local GGUF through Ollama's current blob/create API."""
     if not gguf_path.exists():
         raise FileNotFoundError(
             f"GGUF not found at {gguf_path}. "
             "Run: python scripts/fetch_stub.py models/stubs/llm/Qwen3.5-35B-A3B-UD-Q2_K_XL.gguf.stub.json"
         )
 
-    modelfile = f"FROM {gguf_path.resolve()}\n"
-    payload = {"name": model_name, "modelfile": modelfile, "stream": True}
+    digest = await asyncio.to_thread(_gguf_digest, gguf_path)
+    blob_url = f"{base_url}/api/blobs/{digest}"
+    blob_response = await client.head(blob_url, timeout=30.0)
+    if blob_response.status_code == 404:
+        logger.info("Uploading GGUF blob %s …", digest)
+        upload = await client.post(
+            blob_url,
+            content=_stream_gguf(gguf_path),
+            headers={"Content-Length": str(gguf_path.stat().st_size)},
+            timeout=None,
+        )
+        upload.raise_for_status()
+    else:
+        blob_response.raise_for_status()
+    payload = {"model": model_name, "files": {gguf_path.name: digest}, "stream": True}
 
     logger.info(
         "Registering model '%s' in Ollama from %s – this may take several minutes …",
@@ -101,6 +116,18 @@ async def register_model(
                 raise RuntimeError(f"Ollama create error: {data['error']}")
 
     logger.info("Model '%s' is ready.", model_name)
+
+
+def _gguf_digest(path: Path) -> str:
+    with path.open("rb") as source:
+        return "sha256:" + hashlib.file_digest(source, "sha256").hexdigest()
+
+
+async def _stream_gguf(path: Path) -> AsyncIterator[bytes]:
+    """Bound upload memory and keep disk I/O off the application event loop."""
+    with path.open("rb") as source:
+        while chunk := await asyncio.to_thread(source.read, 1024 * 1024):
+            yield chunk
 
 
 async def ensure_model_loaded() -> None:

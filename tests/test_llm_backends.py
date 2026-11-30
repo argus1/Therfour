@@ -97,6 +97,42 @@ class TestOllamaBackend:
         headers = backend.headers()
         assert headers == {}
 
+    @pytest.mark.parametrize("stream", [False, True])
+    @pytest.mark.parametrize("layers", [-1, 0, 8])
+    def test_explicit_runtime_options(self, stream, layers) -> None:
+        from app.core.config import Settings
+
+        configured = Settings(_env_file=None, ollama_num_gpu=layers,
+                              ollama_num_ctx=2048, ollama_num_predict=96,
+                              ollama_keep_alive="10m")
+        with patch("app.services.llm_backends.settings", configured):
+            payload = OllamaBackend().payload([], stream=stream)
+        assert payload["stream"] is stream
+        assert payload["options"] == {
+            "temperature": 0.0, "num_gpu": layers, "num_ctx": 2048, "num_predict": 96,
+        }
+        assert payload["keep_alive"] == "10m"
+
+    def test_unset_runtime_options_preserve_server_defaults(self) -> None:
+        from app.core.config import Settings
+
+        configured = Settings(_env_file=None, ollama_num_gpu=None, ollama_num_ctx=None,
+                              ollama_num_predict=None, ollama_keep_alive=None)
+        with patch("app.services.llm_backends.settings", configured):
+            payload = OllamaBackend().payload([], stream=False)
+        assert payload["options"] == {"temperature": configured.llm_temperature}
+        assert "keep_alive" not in payload
+
+    @pytest.mark.parametrize("options", [
+        {"ollama_num_gpu": -2}, {"ollama_num_ctx": 511}, {"ollama_num_predict": 0},
+    ])
+    def test_invalid_runtime_options_are_rejected(self, options) -> None:
+        from app.core.config import Settings
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, **options)
+
 
 class TestLMStudioBackend:
     """Test LM Studio backend adapter."""

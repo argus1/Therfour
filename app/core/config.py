@@ -13,6 +13,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        # The shared dotenv also contains Compose/build-only GPU parameters.
+        extra="ignore",
     )
 
     # ── Application ──────────────────────────────────────────────────────────
@@ -68,7 +70,9 @@ class Settings(BaseSettings):
 
     # ── STT – faster-whisper ─────────────────────────────────────────────────
     whisper_model: str = "small"
-    whisper_device: str = "cpu"
+    whisper_device: Literal["cpu", "cuda", "auto"] = "cpu"
+    # Explicit supported types are honored; auto/unsupported types negotiate
+    # against CTranslate2's runtime capabilities. CUDA errors retry once on CPU.
     whisper_compute_type: str = "int8"
     # None → auto-detect; set to e.g. "en" to force a language
     whisper_language: Optional[str] = None
@@ -133,6 +137,12 @@ class Settings(BaseSettings):
     # Name Ollama knows the model by (used in every /api/chat request).
     ollama_model: str = "qwen3.5-35b-a3b:q2-k-xl"
     ollama_timeout: float = 60.0
+    # Unset values preserve the model/server defaults. 0 forces CPU, -1 requests
+    # all layers, and positive values request partial GPU offload.
+    ollama_num_gpu: Optional[int] = Field(default=None, ge=-1)
+    ollama_num_ctx: Optional[int] = Field(default=None, ge=512)
+    ollama_num_predict: Optional[int] = Field(default=None, ge=1)
+    ollama_keep_alive: Optional[str] = None
     # Absolute or repo-relative path to the GGUF to register on first boot.
     # Leave empty to skip auto-registration (e.g. when using a pulled model).
     ollama_model_gguf_path: str = "models/llm/Qwen3.5-35B-A3B-UD-Q2_K_XL.gguf"

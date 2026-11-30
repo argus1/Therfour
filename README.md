@@ -99,6 +99,10 @@ configure your Twilio phone number to send voice webhooks to
 
 ### Docker Compose
 
+The default stack is CPU-only. For opt-in NVIDIA GPU passthrough, host toolkit
+setup, validation commands, and fallback instructions, see
+[Documentation/NVIDIA.md](Documentation/NVIDIA.md).
+
 ```bash
 cp .env.example .env   # edit as above
 docker compose up --build

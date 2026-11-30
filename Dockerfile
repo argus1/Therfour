@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11-slim AS base
 
 # System dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -23,13 +23,13 @@ WORKDIR /app
 
 COPY requirements.txt requirements-bench.txt ./
 ARG INSTALL_BENCHMARK_DEPS=false
+# Silero VAD runs on CPU; Whisper uses CTranslate2, not CUDA PyTorch.
 RUN set -eux; \
+    pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu; \
         pip install --no-cache-dir -r requirements.txt; \
         if [ "${INSTALL_BENCHMARK_DEPS}" = "true" ]; then \
             pip install --no-cache-dir -r requirements-bench.txt; \
         fi
-
-COPY . .
 
 # Directory for downloaded Piper voice models
 RUN mkdir -p models
@@ -37,3 +37,15 @@ RUN mkdir -p models
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# CUDA user-space libraries for faster-whisper/CTranslate2. The host driver and
+# nvidia-smi are injected by NVIDIA Container Toolkit, not installed here.
+FROM base AS gpu
+RUN pip install --no-cache-dir \
+    'ctranslate2>=4.5,<5' 'nvidia-cublas-cu12>=12.4,<12.5' 'nvidia-cudnn-cu12>=9.1,<9.2'
+ENV LD_LIBRARY_PATH=/usr/local/lib/python3.11/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.11/site-packages/nvidia/cudnn/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+COPY . .
+
+# Keep plain docker build and the default Compose deployment CPU-only.
+FROM base AS cpu
+COPY . .
