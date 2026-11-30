@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import contextlib
+import hmac
 import json
 import logging
 import re
@@ -13,6 +16,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 from fastapi.responses import Response
+from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import settings
 from app.models.Call_SImulation_Agent import (
@@ -31,7 +35,10 @@ from app.models.schemas import (
     TransferHarnessResponse,
 )
 from app.services import call_flow_phrases
-from app.services.telephony_asterisk import build_asterisk_dialplan_stub
+from app.services.telephony_asterisk import (
+    AsteriskExternalMediaTransport, AsteriskProtocolError, build_asterisk_dialplan,
+)
+from app.services.asterisk_session import AsteriskCallSession
 from app.services.telephony import (
     CallSession,
     build_transfer_twiml,
@@ -167,28 +174,63 @@ async def media_stream(websocket: WebSocket) -> None:
         logger.info("Media-stream connection closed")
 
 
-@router.get("/calls/asterisk/dialplan-stub")
-async def asterisk_dialplan_stub(request: Request) -> Response:
-    """Return an Asterisk/FreePBX dial-plan starter template.
+def _asterisk_authorized(headers) -> bool:
+    password = settings.asterisk_media_password.get_secret_value()
+    if not settings.asterisk_enabled or len(password) < 32:
+        return False
+    expected = "Basic " + base64.b64encode(
+        f"{settings.asterisk_media_username}:{password}".encode()
+    ).decode()
+    return hmac.compare_digest(headers.get("authorization", "").encode(), expected.encode())
 
-    This endpoint returns a non-production stub intended to accelerate
-    environment-specific ARI ExternalMedia setup.
-    """
-    host = request.headers.get("host") or settings.public_host
-    stub = build_asterisk_dialplan_stub(ws_host=host)
-    return Response(content=stub, media_type="text/plain")
+
+@router.get("/calls/asterisk/dialplan")
+@router.get("/calls/asterisk/dialplan-stub", include_in_schema=False)
+async def asterisk_dialplan(request: Request) -> Response:
+    """Authenticated Stasis configuration template; no request-Host reflection."""
+    if not _asterisk_authorized(request.headers):
+        raise HTTPException(status_code=403, detail="Asterisk disabled or unauthorized")
+    template = build_asterisk_dialplan(ws_host=settings.public_host, app_name=settings.asterisk_ari_app)
+    return Response(content=template, media_type="text/plain")
 
 
 @router.websocket("/calls/asterisk/stream")
-async def asterisk_media_stream_stub(websocket: WebSocket) -> None:
-    """Asterisk ExternalMedia WebSocket stub.
-
-    Production ARI integration should consume/send raw binary frames here.
-    This stub accepts and closes so deployments can validate routing and TLS.
-    """
-    await websocket.accept()
-    logger.info("Asterisk media-stream stub connection accepted")
-    await websocket.close(code=1000)
+async def asterisk_media_stream(websocket: WebSocket) -> None:
+    """Native chan_websocket media, authenticated and bound to an ARI-owned call."""
+    controller = getattr(websocket.app.state, "asterisk", None)
+    if not _asterisk_authorized(websocket.headers) or controller is None or not controller.connected:
+        await websocket.close(code=1008)
+        return
+    offered = websocket.scope.get("subprotocols", [])
+    if offered and "media" not in offered:
+        await websocket.close(code=1008)
+        return
+    await websocket.accept(subprotocol="media" if "media" in offered else None)
+    transport = AsteriskExternalMediaTransport(
+        websocket, max_frame_bytes=settings.asterisk_max_frame_bytes,
+        flow_timeout_s=settings.asterisk_flow_timeout_s,
+    )
+    call = None
+    try:
+        await asyncio.wait_for(transport.start(), settings.asterisk_media_timeout_s)
+        call = controller.claim(transport.channel_id, websocket)
+        if call is None:
+            raise AsteriskProtocolError("Unknown or already attached ARI media channel")
+        await asyncio.wait_for(call.ready.wait(), settings.asterisk_media_timeout_s)
+        await AsteriskCallSession(transport, controller, call.context).handle()
+    except (AsteriskProtocolError, TimeoutError):
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1008)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        logger.error("Asterisk media session failed")
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)
+    finally:
+        transport.close()
+        if call is not None:
+            await controller.finish(call.context)
 
 
 @router.post("/calls/transfer/harness", response_model=TransferHarnessResponse)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,24 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     # Public hostname used to construct the wss:// URL returned in TwiML.
     public_host: str = "localhost"
+    # Private Asterisk/ARI integration; requires one application worker.
+    asterisk_enabled: bool = False
+    asterisk_ari_url: str = "http://127.0.0.1:8088/ari"
+    asterisk_ari_username: str = "therfour"
+    asterisk_ari_password: SecretStr = SecretStr("")
+    asterisk_ari_app: str = "therfour"
+    asterisk_media_connection: str = "therfour-media"
+    asterisk_media_username: str = "therfour-media"
+    asterisk_media_password: SecretStr = SecretStr("")
+    # Exact authenticated PJSIP endpoint names, not caller-ID numbers.
+    asterisk_allowed_endpoints: str = ""
+    # Exact model target -> extension in an isolated, trunk-free context.
+    asterisk_transfer_targets: dict[str, str] = Field(default_factory=dict)
+    asterisk_transfer_context: str = "therfour-transfer"
+    asterisk_call_timeout_s: float = Field(default=300, ge=1, le=300)
+    asterisk_media_timeout_s: float = Field(default=10, ge=1, le=30)
+    asterisk_flow_timeout_s: float = Field(default=30, ge=1, le=60)
+    asterisk_max_frame_bytes: int = Field(default=6400, ge=160, le=65500)
     # Enables /calls/transfer/harness integration endpoint for transfer simulation.
     transfer_harness_enabled: bool = False
     # Enables /calls/simulation/report endpoint for simulation report generation.

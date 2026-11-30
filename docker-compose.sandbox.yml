@@ -1,0 +1,54 @@
+# Private synthetic-validation profile, not a public telephony deployment.
+# Requires Compose >= 2.24.4 for !override; apply LAST, after the GPU override.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    environment:
+      DEBUG: "false"
+      PUBLIC_HOST: localhost
+      # Never inject provider credentials into the private synthetic profile.
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_AUTH_TOKEN: ""
+      ASTERISK_ENABLED: "false"
+      ASTERISK_ARI_PASSWORD: ""
+      ASTERISK_MEDIA_PASSWORD: ""
+      TRANSFER_HARNESS_ENABLED: "false"
+      SIMULATION_HARNESS_ENABLED: "false"
+      TRANSFER_ALLOW_CUSTOM_TARGETS: "false"
+      TRANSFER_SERVICES_ENABLED: "false"
+      TRANSFER_ALLOWED_NUMBERS: ""
+      TRANSFER_ALLOWED_SIP_DOMAINS: ""
+      TRANSFER_POST_CALL_REOPEN_MODE: "off"
+      TRANSFER_CUSTOM_POST_CALL_REOPEN_MODE: "off"
+      TRANSFER_STAY_ON_LINE_ENABLED: "false"
+      # These limits do not enforce a global call/benchmark exclusion lock.
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 2.0
+    pids_limit: 512
+    volumes:
+      - ./data/chroma:/app/data/chroma
+      - ./doclib:/app/doclib:ro
+      - ./app/models/Call_SImulation_Agent/reports:/app/app/models/Call_SImulation_Agent/reports
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ollama:
+    ports: !reset []
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_MAX_QUEUE: "1"
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 2.0
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

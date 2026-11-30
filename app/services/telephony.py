@@ -163,6 +163,8 @@ class CallSession:
         self._stt_backend_sticky: Optional[stt.STTBackendName] = None
         self._tts_synthesizer = tts.build_session_synthesizer()
         self._active_turn_task: Optional[asyncio.Task] = None
+        self._background_tasks: set[asyncio.Task] = set()
+        self._closed = False
         # Low-confidence confirmation state
         self._in_confirmation_flow: bool = False
         self._confirmation_retry_count: int = 0
@@ -245,6 +247,10 @@ class CallSession:
 
     async def _on_media(self, payload_b64: str) -> None:
         chunk = base64.b64decode(payload_b64)
+        await self._on_audio_chunk(chunk)
+
+    async def _on_audio_chunk(self, chunk: bytes) -> None:
+        """Provider-independent ulaw/8 kHz input to the existing turn pipeline."""
         if self._speech_detector is None:
             if settings.turn_interrupt_enabled and self._processing:
                 pcm8k = mulaw_to_pcm16(chunk)
@@ -282,14 +288,43 @@ class CallSession:
         )
 
     def _schedule_turn(self) -> None:
-        if not self._processing and self._audio_buffer:
-            asyncio.ensure_future(self._process_buffered_turn())
+        if not self._closed and not self._processing and self._audio_buffer:
+            self._processing = True
+            self._spawn_task(self._process_buffered_turn())
 
     def _enqueue_turn(self, audio: np.ndarray) -> None:
+        if self._closed:
+            return
         if self._processing:
             self._pending_turns.append(audio)
             return
-        asyncio.ensure_future(self._process_audio_turn(audio))
+        self._processing = True
+        self._spawn_task(self._process_audio_turn(audio))
+
+    def _spawn_task(self, coroutine) -> None:
+        if self._closed:
+            coroutine.close()
+            return
+        task = asyncio.create_task(coroutine)
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
+
+    async def aclose(self) -> None:
+        """Discard queued audio and join turn tasks when a media adapter closes."""
+        self._closed = True
+        self._cancel_silence_timer()
+        self._pending_turns.clear()
+        self._audio_buffer.clear()
+        tasks = set(self._background_tasks)
+        if self._active_turn_task is not None:
+            tasks.add(self._active_turn_task)
+        if self._end_call_presence_task is not None:
+            tasks.add(self._end_call_presence_task)
+        tasks.discard(asyncio.current_task())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._background_tasks.clear()
 
     # ── Turn processing ───────────────────────────────────────────────────────
 
@@ -859,7 +894,8 @@ class CallSession:
 
     def _cancel_end_call_presence_task(self) -> None:
         if self._end_call_presence_task is not None:
-            self._end_call_presence_task.cancel()
+            if self._end_call_presence_task is not asyncio.current_task():
+                self._end_call_presence_task.cancel()
             self._end_call_presence_task = None
 
     async def _run_end_call_presence_loop(self, language: str | None) -> None:
@@ -1092,9 +1128,10 @@ class CallSession:
 
     def _finish_turn_processing(self) -> None:
         self._processing = False
-        if self._pending_turns:
+        if self._pending_turns and not self._closed:
             next_audio = self._pending_turns.pop(0)
-            asyncio.ensure_future(self._process_audio_turn(next_audio))
+            self._processing = True
+            self._spawn_task(self._process_audio_turn(next_audio))
 
     async def _interrupt_current_turn(self, reason: str) -> None:
         task = self._active_turn_task
@@ -1225,7 +1262,7 @@ class CallSession:
                 )
             )
 
-        # Twilio Media Streams support marker events; Asterisk ExternalMedia does not.
+        # Native Asterisk media/marks are implemented by AsteriskCallSession.
         if self._transport_protocol == "twilio":
             await self._ws.send_text(
                 json.dumps(

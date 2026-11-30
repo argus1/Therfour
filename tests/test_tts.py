@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -71,7 +72,15 @@ async def test_synthesize_maps_ava_voice_alias_to_default_model() -> None:
     assert cmd[model_index] == expected_model
 
 
-def test_select_voice_uses_catalog_for_libritts_and_amy() -> None:
+@pytest.fixture
+def repository_voice_catalog(monkeypatch) -> None:
+    """Catalog tests must not inherit the operator's deployment dotenv."""
+    catalog = Path(__file__).resolve().parents[1] / "app/core/piper_voices.json"
+    monkeypatch.setattr(tts_service.settings, "piper_voices_config_path", str(catalog))
+    monkeypatch.setattr(tts_service.settings, "piper_default_voice_id", "en-US-libritts-r-medium")
+
+
+def test_select_voice_uses_catalog_for_libritts_and_amy(repository_voice_catalog) -> None:
     libritts = tts_service._select_voice(voice="libritts_r", language="en-US", backend="piper")
     amy = tts_service._select_voice(voice="amy", language="en-US", backend="piper")
 
@@ -81,7 +90,7 @@ def test_select_voice_uses_catalog_for_libritts_and_amy() -> None:
     assert "en_US-amy-medium.onnx" in amy.model_path
 
 
-def test_select_voice_defaults_to_configured_default_not_lessac() -> None:
+def test_select_voice_defaults_to_configured_default_not_lessac(repository_voice_catalog) -> None:
     selected = tts_service._select_voice(voice=None, language="en-US", backend="piper")
 
     assert selected.voice_id == "en-US-libritts-r-medium"

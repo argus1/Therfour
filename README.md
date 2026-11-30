@@ -103,6 +103,19 @@ The default stack is CPU-only. For opt-in NVIDIA GPU passthrough, host toolkit
 setup, validation commands, and fallback instructions, see
 [Documentation/NVIDIA.md](Documentation/NVIDIA.md).
 
+For private synthetic sandbox validation, the opt-in
+[docker-compose.sandbox.yml](docker-compose.sandbox.yml) profile must be applied
+last. It removes public model access and provider credentials; it is **not** a
+public telephony deployment. See the [telephony evaluation](Documentation/Telephony-evaluation.md),
+[shared topology](Documentation/shared-runtime-topology.md), and
+[sandbox runbook](Documentation/telephony-sandbox-runbook.md) for security gates,
+Twilio versus Asterisk recommendations and remaining cloud/live-call validation.
+
+For opt-in private SIP calls, see [Asterisk setup](Documentation/Asterisk.md) and
+the [PBX examples](config/asterisk/extensions.conf). The native media/ARI adapter
+requires Asterisk 22 LTS >=22.8, one application worker, authenticated test peers
+and private TLS routing. Live SIP acceptance remains to be verified.
+
 For optional local F5-TTS CUDA synthesis, startup warm-up, Piper fallback and
 verified demo-host latency/listening artifacts, see
 [Documentation/F5-CUDA.md](Documentation/F5-CUDA.md).
