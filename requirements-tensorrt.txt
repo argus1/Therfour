@@ -1,0 +1,4 @@
+# Optional Piper Python frontend for the experimental TensorRT CLI pilot only.
+# TensorRT trtexec + matching NVIDIA CUDA/TensorRT libraries are installed
+# separately using NVIDIA packages. Never include this in default requirements.
+piper-tts==1.4.2

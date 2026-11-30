@@ -1,5 +1,10 @@
 # STT Benchmark Harness
 
+For the optional TensorRT Piper pilot, strict conversion/cache/fallback checks,
+synthetic latency/memory evidence and the current `/Range` conversion blocker,
+see [TensorRT pilot](../Documentation/TensorRT-pilot.md). No working engine,
+optimized quality result or acceleration is claimed; default dependencies stay unchanged.
+
 For the optional Riva ASR/TTS evaluation, hardware/licensing blockers, test
 evidence and outstanding multilingual quality/latency measurements, see
 [Riva evaluation](../Documentation/Riva-evaluation.md). No real Riva inference

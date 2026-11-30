@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-30T14:17:26.424373+00:00",
+  "status": "blocked",
+  "machine": {
+    "platform": "Linux-6.12.85-061285-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "packages": {
+      "piper-tts": "1.4.2",
+      "onnxruntime": "1.25.1",
+      "tensorrt": null,
+      "numpy": "2.4.4",
+      "faster-whisper": "1.2.1"
+    },
+    "piper_binary": "/home/argus/Documents/Therfour/.venv/bin/piper"
+  },
+  "runs_per_passage": 3,
+  "passages": [
+    {
+      "id": "appointment",
+      "text": "I would like to book an appointment for tomorrow morning."
+    },
+    {
+      "id": "number_date",
+      "text": "Your appointment is on March 12, 2027, at 9:30 AM.",
+      "reference": "Your appointment is on March twelfth twenty twenty seven at nine thirty A M"
+    },
+    {
+      "id": "long_question",
+      "text": "Before we schedule your next appointment, could you tell me whether you would prefer a morning or afternoon visit, and whether you need any help arranging transportation or preparing the documents that the care team requested?"
+    }
+  ],
+  "model": "/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx",
+  "cuda_baseline": {
+    "status": "unavailable",
+    "reason": "Current Piper subprocess uses CPU; no CUDA flag is passed."
+  },
+  "baseline": {
+    "backend": "piper_cpu_subprocess",
+    "status": "success",
+    "samples": [
+      {
+        "passage_id": "appointment",
+        "run": 1,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2980.660042998352,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 26,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 57856,
+        "nonfinite_count": 0,
+        "duration_s": 2.6238548752834467,
+        "rms": 0.15216808016574224
+      },
+      {
+        "passage_id": "appointment",
+        "run": 2,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2903.9327739992586,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 24,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 56064,
+        "nonfinite_count": 0,
+        "duration_s": 2.5425850340136056,
+        "rms": 0.15684190802173312
+      },
+      {
+        "passage_id": "appointment",
+        "run": 3,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2695.0629509992723,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 23,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 58880,
+        "nonfinite_count": 0,
+        "duration_s": 2.670294784580499,
+        "rms": 0.18757675269609234
+      },
+      {
+        "passage_id": "number_date",
+        "run": 1,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2923.7190509993525,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 24,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 103680,
+        "nonfinite_count": 0,
+        "duration_s": 4.702040816326531,
+        "rms": 0.1355387902947511
+      },
+      {
+        "passage_id": "number_date",
+        "run": 2,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2727.7921100030653,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 23,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 102656,
+        "nonfinite_count": 0,
+        "duration_s": 4.655600907029479,
+        "rms": 0.13208663668448756
+      },
+      {
+        "passage_id": "number_date",
+        "run": 3,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 2961.8868399993517,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 24,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 104960,
+        "nonfinite_count": 0,
+        "duration_s": 4.760090702947846,
+        "rms": 0.13291164747744377
+      },
+      {
+        "passage_id": "long_question",
+        "run": 1,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 3246.4721579999605,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 26,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 246272,
+        "nonfinite_count": 0,
+        "duration_s": 11.168798185941043,
+        "rms": 0.1271784582545499
+      },
+      {
+        "passage_id": "long_question",
+        "run": 2,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 3252.9303200026334,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 27,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 246016,
+        "nonfinite_count": 0,
+        "duration_s": 11.15718820861678,
+        "rms": 0.15225467010939098
+      },
+      {
+        "passage_id": "long_question",
+        "run": 3,
+        "valid": true,
+        "fallback_used": false,
+        "e2e_latency_ms": 3253.4169779974036,
+        "gpu_memory": {
+          "scope": "total_device_memory_used",
+          "device": 0,
+          "interval_ms": 100,
+          "idle_mib": 1715.0,
+          "peak_mib": 1715.0,
+          "delta_mib": 0.0,
+          "sample_count": 27,
+          "errors": []
+        },
+        "sample_rate_hz": 22050,
+        "sample_count": 245760,
+        "nonfinite_count": 0,
+        "duration_s": 11.145578231292516,
+        "rms": 0.14136052461991655
+      }
+    ],
+    "quality": {
+      "status": "not_evaluated",
+      "samples": []
+    },
+    "metrics": {
+      "valid_count": 9,
+      "attempt_count": 9,
+      "mean_e2e_latency_ms": 2993.9859138887387,
+      "median_e2e_latency_ms": 2961.8868399993517
+    }
+  },
+  "tensorrt": {
+    "backend": "piper_tensorrt",
+    "status": "blocked",
+    "samples": [],
+    "metrics": null
+  },
+  "optimized_quality": {
+    "status": "blocked",
+    "samples": []
+  },
+  "speedup": null,
+  "notes": [
+    "No speedup claimed. Compare current CPU subprocess, not an invented CUDA baseline.",
+    "End-to-end synthesis includes process/model startup; conversion and ASR are excluded.",
+    "GPU memory is total physical device 0 used MiB, including unrelated processes; 100 ms sampling can miss peaks.",
+    "WER is an ASR proxy, not a perceptual quality or equivalence guarantee."
+  ],
+  "conversion": {
+    "status": "blocked",
+    "engine": null,
+    "identity": {
+      "schema": 1,
+      "model_sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+      "config_sha256": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0",
+      "trtexec": "/usr/bin/trtexec",
+      "trtexec_sha256": "05e97065ed11f0f1a4c0e99b1cec13e8578a685a9404e7f20e3ba109cee09aa7",
+      "tensorrt_version": "101601",
+      "runtime_libraries": {
+        "/usr/lib/x86_64-linux-gnu/libnvinfer.so.10.16.1": [
+          662784696,
+          1774679172000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer.so.8.6.1": [
+          236469056,
+          1682547668000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_dispatch.so.10.16.1": [
+          1000936,
+          1774678319000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_dispatch.so.8.6.1": [
+          967664,
+          1682547668000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_lean.so.10.16.1": [
+          104783360,
+          1774678767000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_lean.so.8.6.1": [
+          32473584,
+          1682547668000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_plugin.so.10.16.1": [
+          44537392,
+          1774679302000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_plugin.so.8.6.1": [
+          38236968,
+          1682547668000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_vc_plugin.so.10.16.1": [
+          937744,
+          1774679276000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvinfer_vc_plugin.so.8.6.1": [
+          950880,
+          1682547668000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvonnxparser.so.10.16.1": [
+          5039984,
+          1774679309000000000
+        ],
+        "/usr/lib/x86_64-linux-gnu/libnvonnxparser.so.8.6.1": [
+          2826576,
+          1682547668000000000
+        ],
+        "/usr/local/cuda-11.8/targets/x86_64-linux/lib/libcudart.so.11.8.89": [
+          679264,
+          1720140385826218269
+        ]
+      },
+      "library_search_path": "/usr/local/cuda/lib64::/usr/local/cuda-12.2/lib64",
+      "gpu": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5, NVIDIA GeForce RTX 2080 Ti, 595.99.02, 7.5, 11264",
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "profile": {
+        "min": 8,
+        "opt": 80,
+        "max": 512
+      },
+      "precision": "fp32_no_tf32",
+      "workspace_mib": 1024,
+      "device": 0
+    },
+    "command": [
+      "/usr/bin/trtexec",
+      "--onnx=/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx",
+      "--saveEngine=/home/argus/Documents/Therfour/models/piper/tensorrt/build-behw1qtl/engine.plan",
+      "--skipInference",
+      "--device=0",
+      "--memPoolSize=workspace:1024M",
+      "--noTF32",
+      "--minShapes=input:1x8,input_lengths:1",
+      "--optShapes=input:1x80,input_lengths:1",
+      "--maxShapes=input:1x512,input_lengths:1"
+    ],
+    "blocker": "exit=1\n&&&& RUNNING TensorRT.trtexec [TensorRT v101601] [b11] # /usr/bin/trtexec --onnx=/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx --saveEngine=/home/argus/Documents/Therfour/models/piper/tensorrt/build-behw1qtl/engine.plan --skipInference --device=0 --memPoolSize=workspace:1024M --noTF32 --minShapes=input:1x8,input_lengths:1 --optShapes=input:1x80,input_lengths:1 --maxShapes=input:1x512,input_lengths:1\n[11/30/2026-06:17:26] [I] === Model Options ===\n[11/30/2026-06:17:26] [I] Format: ONNX\n[11/30/2026-06:17:26] [I] Model: /home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx\n[11/30/2026-06:17:26] [I] Output:\n[11/30/2026-06:17:26] [I] === Build Options ===\n[11/30/2026-06:17:26] [I] Memory Pools: workspace: 1024 MiB, dlaSRAM: default, dlaLocalDRAM: default, dlaGlobalDRAM: default, tacticSharedMem: default\n[11/30/2026-06:17:26] [I] avgTiming: 8\n[11/30/2026-06:17:26] [I] Precision: FP32\n[11/30/2026-06:17:26] [I] LayerPrecisions: \n[11/30/2026-06:17:26] [I] Layer Device Types: \n[11/30/2026-06:17:26] [I] Decomposable Attentions: \n[11/30/2026-06:17:26] [I] Calibration: \n[11/30/2026-06:17:26] [I] Refit: Disabled\n[11/30/2026-06:17:26] [I] Strip weights: Disabled\n[11/30/2026-06:17:26] [I] Version Compatible: Disabled\n[11/30/2026-06:17:26] [I] ONNX Plugin InstanceNorm: Disabled\n[11/30/2026-06:17:26] [I] ONNX kENABLE_UINT8_AND_ASYMMETRIC_QUANTIZATION_DLA flag: Disabled\n[11/30/2026-06:17:26] [I] ONNX kREPORT_CAPABILITY_DLA flag: Disabled\n[11/30/2026-06:17:26] [I] ONNX kADJUST_FOR_DLA flag: Disabled\n[11/30/2026-06:17:26] [I] ONNX kENABLE_PLUGIN_OVERRIDE flag: Disabled\n[11/30/2026-06:17:26] [I] TensorRT runtime: full\n[11/30/2026-06:17:26] [I] Lean DLL Path: \n[11/30/2026-06:17:26] [I] Tempfile Controls: { in_memory: allow, temporary: allow }\n[11/30/2026-06:17:26] [I] Exclude Lean Runtime: Disabled\n[11/30/2026-06:17:26] [I] Sparsity: Disabled\n[11/30/2026-06:17:26] [I] Safe mode: Disabled\n[11/30/2026-06:17:26] [I] Build DLA standalone loadable: Disabled\n[11/30/2026-06:17:26] [I] Allow GPU fallback for DLA: Disabled\n[11/30/2026-06:17:26] [I] DirectIO mode: Disabled\n[11/30/2026-06:17:26] [I] Restricted mode: Disabled\n[11/30/2026-06:17:26] [I] Skip inference: Enabled\n[11/30/2026-06:17:26] [I] Save engine: /home/argus/Documents/Therfour/models/piper/tensorrt/build-behw1qtl/engine.plan\n[11/30/2026-06:17:26] [I] Load engine: \n[11/30/2026-06:17:26] [I] Profiling verbosity: 0\n[11/30/2026-06:17:26] [I] Tactic sources: Using default tactic sources\n[11/30/2026-06:17:26] [I] timingCacheMode: local\n[11/30/2026-06:17:26] [I] timingCacheFile: \n[11/30/2026-06:17:26] [I] Enable Compilation Cache: Enabled\n[11/30/2026-06:17:26] [I] Enable Monitor Memory: Disabled\n[11/30/2026-06:17:26] [I] CPU Only Mode: Disabled\n[11/30/2026-06:17:26] [I] errorOnTimingCacheMiss: Disabled\n[11/30/2026-06:17:26] [I] Preview Features: Use default preview flags.\n[11/30/2026-06:17:26] [I] MaxAuxStreams: -1\n[11/30/2026-06:17:26] [I] BuilderOptimizationLevel: -1\n[11/30/2026-06:17:26] [I] MaxTactics: -1\n[11/30/2026-06:17:26] [I] Calibration Profile Index: 0\n[11/30/2026-06:17:26] [I] Weight Streaming: Disabled\n[11/30/2026-06:17:26] [I] Runtime Platform: Same As Build\n[11/30/2026-06:17:26] [I] Debug Tensors: \n[11/30/2026-06:17:26] [I] Distributive Independence: Disabled\n[11/30/2026-06:17:26] [I] Mark Unfused Tensors As Debug Tensors: Disabled\n[11/30/2026-06:17:26] [I] Input(s)s format: fp32:CHW\n[11/30/2026-06:17:26] [I] Output(s)s format: fp32:CHW\n[11/30/2026-06:17:26] [I] Input build shape (profile 0): input=1x8+1x80+1x512\n[11/30/2026-06:17:26] [I] Input build shape (profile 0): input_lengths=1+1+1\n[11/30/2026-06:17:26] [I] Input calibration shapes: model\n[11/30/2026-06:17:26] [I] === System Options ===\n[11/30/2026-06:17:26] [I] Device: 0\n[11/30/2026-06:17:26] [I] DLACore: \n[11/30/2026-06:17:26] [I] Loaded static plugins:\n[11/30/2026-06:17:26] [I] setPluginsToSerialize:\n[11/30/2026-06:17:26] [I] dynamicPlugins:\n[11/30/2026-06:17:26] [I] ignoreParsedPluginLibs: 0\n[11/30/2026-06:17:26] [I] \n[11/30/2026-06:17:26] [I] === Inference Options ===\n[11/30/2026-06:17:26] [I] Batch: Explicit\n[11/30/2026-06:17:26] [I] Input inference shape : input_lengths=1\n[11/30/2026-06:17:26] [I] Input inference shape : input=1x80\n[11/30/2026-06:17:26] [I] Iterations: 10\n[11/30/2026-06:17:26] [I] Duration: 3s (+ 200ms warm up)\n[11/30/2026-06:17:26] [I] Sleep time: 0ms\n[11/30/2026-06:17:26] [I] Idle time: 0ms\n[11/30/2026-06:17:26] [I] Inference Streams: 1\n[11/30/2026-06:17:26] [I] ExposeDMA: Disabled\n[11/30/2026-06:17:26] [I] Data transfers: Enabled\n[11/30/2026-06:17:26] [I] Spin-wait: Disabled\n[11/30/2026-06:17:26] [I] Multithreading: Disabled\n[11/30/2026-06:17:26] [I] CUDA Graph: Disabled\n[11/30/2026-06:17:26] [I] Separate profiling: Disabled\n[11/30/2026-06:17:26] [I] Time Deserialize: Disabled\n[11/30/2026-06:17:26] [I] Time Refit: Disabled\n[11/30/2026-06:17:26] [I] NVTX verbosity: 0\n[11/30/2026-06:17:26] [I] Persistent Cache Ratio: 0\n[11/30/2026-06:17:26] [I] Optimization Profile Index: 0\n[11/30/2026-06:17:26] [I] Weight Streaming Budget: 100.000000%\n[11/30/2026-06:17:26] [I] Inputs:\n[11/30/2026-06:17:26] [I] Debug Tensor Save Destinations:\n[11/30/2026-06:17:26] [I] Dump All Debug Tensor in Formats: \n[11/30/2026-06:17:26] [I] === Reporting Options ===\n[11/30/2026-06:17:26] [I] Verbose: Disabled\n[11/30/2026-06:17:26] [I] Averages: 10 inferences\n[11/30/2026-06:17:26] [I] Percentiles: 90,95,99\n[11/30/2026-06:17:26] [I] Dump refittable layers:Disabled\n[11/30/2026-06:17:26] [I] Dump output: Disabled\n[11/30/2026-06:17:26] [I] Profile: Disabled\n[11/30/2026-06:17:26] [I] Export timing to JSON file: \n[11/30/2026-06:17:26] [I] Export output to JSON file: \n[11/30/2026-06:17:26] [I] Export profile to JSON file: \n[11/30/2026-06:17:26] [I] \n[11/30/2026-06:17:26] [I] === Device Information ===\n[11/30/2026-06:17:26] [I] Available Devices: \n[11/30/2026-06:17:26] [I]   Device 0: \"NVIDIA GeForce RTX 2080 Ti\" UUID: GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5\n[11/30/2026-06:17:26] [I] Selected Device: NVIDIA GeForce RTX 2080 Ti\n[11/30/2026-06:17:26] [I] Selected Device ID: 0\n[11/30/2026-06:17:26] [I] Selected Device UUID: GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5\n[11/30/2026-06:17:26] [I] Compute Capability: 7.5\n[11/30/2026-06:17:26] [I] SMs: 68\n[11/30/2026-06:17:26] [I] Device Global Memory: 10787 MiB\n[11/30/2026-06:17:26] [I] Shared Memory per SM: 64 KiB\n[11/30/2026-06:17:26] [I] Memory Bus Width: 352 bits (ECC disabled)\n[11/30/2026-06:17:26] [I] Application Compute Clock Rate: 1.635 GHz\n[11/30/2026-06:17:26] [I] Application Memory Clock Rate: 7 GHz\n[11/30/2026-06:17:26] [I] \n[11/30/2026-06:17:26] [I] Note: The application clock rates do not reflect the actual clock rates that the GPU is currently running at.\n[11/30/2026-06:17:26] [I] \n[11/30/2026-06:17:26] [I] TensorRT version: 10.16.1\n[11/30/2026-06:17:26] [I] Loading standard plugins\n[11/30/2026-06:17:26] [I] [TRT] [MemUsageChange] Init CUDA: CPU +0, GPU +0, now: CPU 27, GPU 1870 (MiB)\n[11/30/2026-06:17:27] [I] Start parsing network model.\n[11/30/2026-06:17:27] [I] [TRT] ----------------------------------------------------------------\n[11/30/2026-06:17:27] [I] [TRT] Input filename:   /home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx\n[11/30/2026-06:17:27] [I] [TRT] ONNX IR version:  0.0.8\n[11/30/2026-06:17:27] [I] [TRT] Opset version:    15\n[11/30/2026-06:17:27] [I] [TRT] Producer name:    pytorch\n[11/30/2026-06:17:27] [I] [TRT] Producer version: 2.0.0\n[11/30/2026-06:17:27] [I] [TRT] Domain:           \n[11/30/2026-06:17:27] [I] [TRT] Model version:    0\n[11/30/2026-06:17:27] [I] [TRT] Doc string:       \n[11/30/2026-06:17:27] [I] [TRT] ----------------------------------------------------------------\n[11/30/2026-06:17:27] [I] Finished parsing network model. Parse time: 0.29494\n&&&& FAILED TensorRT.trtexec [TensorRT v101601] [b11] # /usr/bin/trtexec --onnx=/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx --saveEngine=/home/argus/Documents/Therfour/models/piper/tensorrt/build-behw1qtl/engine.plan --skipInference --device=0 --memPoolSize=workspace:1024M --noTF32 --minShapes=input:1x8,input_lengths:1 --optShapes=input:1x80,input_lengths:1 --maxShapes=input:1x512,input_lengths:1\n[11/30/2026-06:17:27] [W] [TRT] ModelImporter.cpp:739: Make sure input input has Int64 binding.\n[11/30/2026-06:17:27] [W] [TRT] ModelImporter.cpp:739: Make sure input input_lengths has Int64 binding.\n[11/30/2026-06:17:27] [E] Error[4]: ITensor::getDimensions: Error Code 4: API Usage Error (Network input scales is a shape tensor and must have type Int32 or Int64. Type is Float. In demandAndResolveInputTensor at /_src/optimizer/shapeof/graphShapeAnalyzer.cpp:1816)\n[11/30/2026-06:17:27] [E] [TRT] ModelImporter.cpp:138: While parsing node number 2349 [Range -> \"/Range_output_0\"]:\n[11/30/2026-06:17:27] [E] [TRT] ModelImporter.cpp:140: --- Begin node ---\ninput: \"/Constant_output_0\"\ninput: \"/ReduceMax_output_0\"\ninput: \"/Constant_1_output_0\"\noutput: \"/Range_output_0\"\nname: \"/Range\"\nop_type: \"Range\"\n\n[11/30/2026-06:17:27] [E] [TRT] ModelImporter.cpp:141: --- End node ---\n[11/30/2026-06:17:27] [E] [TRT] ModelImporter.cpp:149: ERROR: ModelImporter.cpp:506 In function parseNode:\n[6] Invalid Node - /Range\nITensor::getDimensions: Error Code 4: API Usage Error (Network input scales is a shape tensor and must have type Int32 or Int64. Type is Float. In demandAndResolveInputTensor at /_src/optimizer/shapeof/graphShapeAnalyzer.cpp:1816)\n[11/30/2026-06:17:27] [E] Failed to parse onnx file\n[11/30/2026-06:17:27] [E] Parsing model failed\n[11/30/2026-06:17:27] [E] Failed to create engine from model or file.\n[11/30/2026-06:17:27] [E] Engine set up failed\n",
+    "conversion_ms": 1323.22
+  },
+  "model_identity": {
+    "model_sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+    "config_sha256": "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0"
+  }
+}

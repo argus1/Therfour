@@ -111,6 +111,12 @@ The optional Riva ASR/TTS prototype is disabled by default and currently a
 **no-go on the demo host**. Requirements, blockers, fallback behavior and the
 resume gate are in [Documentation/Riva-evaluation.md](Documentation/Riva-evaluation.md).
 
+The optional TensorRT Piper pilot is also **no-go for the demo**: real conversion
+is blocked by a dynamic model operator. Cache guards, existing-Piper fallback,
+baseline latency/memory evidence and remaining quality gates are documented in
+[Documentation/TensorRT-pilot.md](Documentation/TensorRT-pilot.md). Default
+configuration and dependencies do not require TensorRT.
+
 ```bash
 cp .env.example .env   # edit as above
 docker compose up --build

@@ -1,4 +1,4 @@
-"""Text-to-speech service with Piper and optional HTTP/MLX/CUDA F5 backends.
+"""Text-to-speech service with Piper and optional experimental/HTTP/MLX/CUDA backends.
 
 Piper is invoked as a subprocess that reads text on stdin and writes raw
 16-bit PCM to stdout.  See https://github.com/rhasspy/piper for installation
@@ -176,6 +176,26 @@ class PiperSpeechSynthesizer:
 
 
 @dataclass(frozen=True)
+class PiperTensorRTSpeechSynthesizer:
+    """Opt-in cached-engine pilot; blocking work stays off the event loop."""
+
+    backend_name: str = "piper_tensorrt"
+
+    async def synthesize(
+        self,
+        text: str,
+        *,
+        voice: str | None = None,
+        language: str | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> np.ndarray:
+        return await asyncio.get_running_loop().run_in_executor(
+            _executor,
+            partial(_synthesize_piper_tensorrt_sync, text, voice=voice, language=language, options=options),
+        )
+
+
+@dataclass(frozen=True)
 class F5HTTPSpeechSynthesizer:
     """HTTP F5-TTS implementation of :class:`SpeechSynthesizer`."""
 
@@ -258,6 +278,33 @@ class RivaSpeechSynthesizer:
                 raise UnsupportedError(f"Riva synthesis failed ({type(exc).__name__})") from exc
 
         return await asyncio.get_running_loop().run_in_executor(_executor, run)
+
+
+def _synthesize_piper_tensorrt_sync(
+    text: str,
+    *,
+    voice: str | None = None,
+    language: str | None = None,
+    options: dict[str, Any] | None = None,
+) -> np.ndarray:
+    """Use a validated ready engine only; never convert/build during a live call."""
+    if not text.strip():
+        raise EmptyOutputError("Cannot synthesize empty text")
+    try:
+        from app.services import piper_tensorrt
+
+        selection = _select_voice(voice=voice, language=language, backend="piper")
+        samples, sample_rate = piper_tensorrt.synthesize(
+            text,
+            model_path=selection.model_path,
+            cache_dir=settings.piper_tensorrt_cache_dir,
+            trtexec=settings.piper_tensorrt_binary,
+            timeout=settings.piper_tensorrt_timeout_s,
+            options=_normalize_options(options),
+        )
+        return _resample_to_piper_rate(samples, sample_rate)
+    except Exception as exc:
+        raise UnsupportedError(f"Piper TensorRT synthesis failed: {exc}") from exc
 
 
 def _synthesize_f5_cuda_local_sync(
@@ -421,6 +468,8 @@ class SessionStickyFallbackSpeechSynthesizer:
 
 def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
     normalized = backend.lower()
+    if normalized == "piper_tensorrt":
+        return PiperTensorRTSpeechSynthesizer()
     if normalized == "riva":
         return RivaSpeechSynthesizer()
     if normalized == "f5_http":
@@ -434,7 +483,7 @@ def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
 
 def _build_synthesizer() -> SpeechSynthesizer:
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if primary.backend_name != "riva" and (
+    if primary.backend_name not in ("riva", "piper_tensorrt") and (
         settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
     ):
         return primary
@@ -444,7 +493,7 @@ def _build_synthesizer() -> SpeechSynthesizer:
 def build_session_synthesizer() -> SpeechSynthesizer:
     """Build a synthesizer suitable for one call session with sticky fallback."""
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if primary.backend_name != "riva" and (
+    if primary.backend_name not in ("riva", "piper_tensorrt") and (
         settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
     ):
         return primary

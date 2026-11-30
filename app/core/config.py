@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     vad_preroll_ms: int = 96
 
     # ── TTS ──────────────────────────────────────────────────────────────────
-    tts_backend: Literal["piper", "f5_http", "f5_mlx_local", "f5_cuda_local", "riva"] = "f5_http"
+    tts_backend: Literal["piper", "piper_tensorrt", "f5_http", "f5_mlx_local", "f5_cuda_local", "riva"] = "f5_http"
     tts_fallback_backend: Literal["none", "piper"] = "piper"
     # Optional external Riva gRPC services. No SDK/model import on default paths.
     riva_asr_server: str = "localhost:50051"
@@ -154,6 +154,10 @@ class Settings(BaseSettings):
     # JSON catalog path that maps Piper voice ids/aliases to model paths.
     piper_voices_config_path: str = "app/core/piper_voices.json"
     piper_binary: str = "piper"
+    # Experimental opt-in, ready cached engines only; original Piper always backs up.
+    piper_tensorrt_cache_dir: str = "models/piper/tensorrt"
+    piper_tensorrt_binary: str = "trtexec"
+    piper_tensorrt_timeout_s: float = Field(default=30, gt=0, le=300)
 
     # ── LLM ──────────────────────────────────────────────────────────────────
     llm_provider: Literal["ollama", "lmstudio", "openai"] = "ollama"
