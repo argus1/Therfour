@@ -14,6 +14,9 @@ Whisper compute-type negotiation, bounded model-load/inference CPU recovery,
 and measured multilingual CPU/CUDA performance are documented in the
 [issue #6 STT validation record](Whisper-NVIDIA.md).
 
+See [cuDNN compatibility](cuDNN-compatibility.md) for the shared CUDA12 profile,
+resolved-library checks, clean setup and strict Whisper/F5 smoke validation.
+
 ## Compatibility baseline
 
 - Native Linux Docker Engine; recommended host: Ubuntu 22.04/24.04 x86-64.

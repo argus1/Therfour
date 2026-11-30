@@ -28,6 +28,10 @@ benchmarks/results/*
 # Reviewed synthetic Whisper CPU/CUDA evidence (no caller audio).
 !benchmarks/results/whisper_device_issue6.json
 !benchmarks/results/whisper_device_issue6.md
+# Reviewed synthetic, stage-separated Issue #9 evidence (no caller audio/model files).
+!benchmarks/results/inference_issue9.json
+!benchmarks/results/inference_issue9.csv
+!benchmarks/results/inference_issue9.md
 third_party/audio_quality_testing_samples/
 
 .VSCodeCounter/2026-07-17_03-12-28/details.md

@@ -14,10 +14,14 @@ combination is Python 3.12.3, PyTorch/torchaudio 2.5.1+cu124, F5-TTS 1.1.20,
 and an RTX 2080 Ti (compute capability 7.5). Keep a wheel build that supports
 your GPU architecture; a newer CUDA wheel is not necessarily compatible.
 
+For the shared Whisper/F5 cuDNN pins, library-path remediation and strict
+clean-environment smoke test, see
+[CUDA/cuDNN compatibility](cuDNN-compatibility.md).
+
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu124
-.venv/bin/python -m pip install -r requirements-f5-cuda.txt
+.venv/bin/python -m pip install -r requirements-f5-cuda.txt -r requirements-cuda.txt
 .venv/bin/python -m pip check
 .venv/bin/python benchmarks/cuda_compat_checker.py
 ```

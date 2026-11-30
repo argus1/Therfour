@@ -1,5 +1,11 @@
 # STT Benchmark Harness
 
+For a single stage-separated STT/LLM/TTS CPU versus NVIDIA run, cold/warm
+latency, first-response timing, concurrency, GPU telemetry, and JSON/CSV/Markdown
+demo artifacts, see [Inference benchmarks](../Documentation/Inference-benchmarks.md).
+The local AIPerf-equivalent harness uses cached Whisper, Ollama, and F5 models;
+it requires a dedicated Ollama server because it unloads the selected model.
+
 For the Ollama CPU/partial-GPU/full-GPU comparison, synthetic support-turn
 workload, JSON/Markdown evidence, latency budgets, and NVIDIA/CPU recovery
 instructions, see [Ollama NVIDIA benchmarks](../Documentation/Ollama-NVIDIA.md).

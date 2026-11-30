@@ -39,6 +39,7 @@ def test_visibility_checks_both_containers_and_cuda(monkeypatch, capsys) -> None
     assert commands[0][-4:] == ["exec", "-T", "ollama", "nvidia-smi"]
     assert commands[1][-4:] == ["exec", "-T", "app", "nvidia-smi"]
     assert "assert n > 0" in commands[2][-1]
+    assert commands[3][-2:] == ["--require-whisper", "--check-dependencies"]
     for command in commands:
         assert str(validation.ROOT / "docker-compose.gpu.yml") in command
     assert "live-call validation is still required" in capsys.readouterr().out
@@ -50,10 +51,11 @@ def test_one_container_failure_still_checks_the_other(monkeypatch) -> None:
         subprocess.CompletedProcess([], 1, stdout="", stderr="container not running"),
         subprocess.CompletedProcess([], 0, stdout="GPU visible", stderr=""),
         subprocess.CompletedProcess([], 0, stdout="CUDA devices: 1", stderr=""),
+        subprocess.CompletedProcess([], 0, stdout="runtime report", stderr=""),
     ])
     monkeypatch.setattr(validation.subprocess, "run", run)
     assert validation.main([]) == 1
-    assert run.call_count == 3
+    assert run.call_count == 4
 
 
 @pytest.mark.parametrize("error", [FileNotFoundError(), subprocess.TimeoutExpired("docker", 30)])

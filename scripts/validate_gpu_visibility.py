@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def run_check(label: str, command: list[str]) -> bool:
     """Run one bounded diagnostic and report failure without a traceback."""
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=30, check=False)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         print(f"FAIL: {label}: {exc}", file=sys.stderr)
         return False
@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         ("Application container NVIDIA visibility", compose + ["exec", "-T", "app", "nvidia-smi"]),
         ("Application CTranslate2 CUDA visibility", compose + ["exec", "-T", "app", "python", "-c",
          'import ctranslate2; n=ctranslate2.get_cuda_device_count(); print("CUDA devices:", n); assert n > 0']),
+        ("Application CUDA/cuDNN runtime compatibility", compose + ["exec", "-T", "app", "python",
+         "benchmarks/cuda_compat_checker.py", "--require-whisper", "--check-dependencies"]),
     ]
     # Run every container check even if one fails, so both services are diagnosed.
     results = [run_check(label, command) for label, command in checks]

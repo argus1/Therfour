@@ -1,0 +1,13 @@
+{
+  "name": "synthetic-support-turns-v1",
+  "prompts": [
+    "A caller is nervous about asking for support. Reply kindly in one short sentence.",
+    "A caller wants community support. Suggest one practical next step in one short sentence.",
+    "Explain confidential support in one short, reassuring sentence."
+  ],
+  "tts_texts": [
+    "Thank you for calling. How can I help?",
+    "We can find support together.",
+    "Take your time. I am here to listen."
+  ]
+}

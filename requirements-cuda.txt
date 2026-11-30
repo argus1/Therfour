@@ -1,0 +1,7 @@
+# Supported Linux x86_64 CUDA12 user-space profile; shared by CT2 and torch cu124.
+# Install torch==2.5.1 and torchaudio==2.5.1 from the cu124 index separately.
+ctranslate2==4.7.1
+faster-whisper==1.2.1
+nvidia-cublas-cu12==12.4.5.8
+nvidia-cudnn-cu12==9.1.0.70
+nvidia-cuda-runtime-cu12==12.4.127
