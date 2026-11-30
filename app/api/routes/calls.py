@@ -35,6 +35,7 @@ from app.models.schemas import (
     TransferHarnessResponse,
 )
 from app.services import call_flow_phrases
+from app.services import telephony_security as security
 from app.services.telephony_asterisk import (
     AsteriskExternalMediaTransport, AsteriskProtocolError, build_asterisk_dialplan,
 )
@@ -99,6 +100,14 @@ async def inbound_call(request: Request) -> Response:
     Returns TwiML that greets the caller and connects a Media Stream so that
     audio can be processed in real time by the voice-agent pipeline.
     """
+    if settings.telephony_sandbox_enabled:
+        form = await security.authenticated_form(request)
+        grant = security.admission.admit(form)
+        return Response(
+            content=security.stream_twiml(grant, settings.telephony_test_opener),
+            media_type="application/xml",
+        )
+
     host = request.headers.get("host") or settings.public_host
     scheme = "wss" if request.url.scheme == "https" else "ws"
     stream_url = f"{scheme}://{host}/calls/stream"
@@ -127,6 +136,14 @@ async def transfer_completed(request: Request) -> Response:
     via Twilio Media Streams – the bridge is direct between the caller and PSAP.
     This endpoint handles the post-operator-hangup re-engagement only.
     """
+    if settings.telephony_sandbox_enabled:
+        form = await security.authenticated_form(request)
+        grant = security.admission.admit(form, callback=True)
+        return Response(
+            content=security.stream_twiml(grant, settings.telephony_test_opener),
+            media_type="application/xml",
+        )
+
     if (
         get_transfer_post_call_reopen_mode() == "off"
         and get_custom_transfer_post_call_reopen_mode() == "off"
@@ -163,6 +180,10 @@ async def media_stream(websocket: WebSocket) -> None:
     Each connected call gets its own :class:`~app.services.telephony.CallSession`
     which orchestrates the full STT → LLM → TTS pipeline.
     """
+    if settings.telephony_sandbox_enabled:
+        await _sandbox_media_stream(websocket)
+        return
+
     await websocket.accept()
     logger.info("New media-stream connection accepted")
     session = CallSession(websocket)
@@ -172,6 +193,36 @@ async def media_stream(websocket: WebSocket) -> None:
         logger.exception("Unhandled error in media stream session")
     finally:
         logger.info("Media-stream connection closed")
+
+
+async def _sandbox_media_stream(websocket: WebSocket) -> None:
+    grant = None
+    session = None
+    try:
+        # Reject the upgrade itself before accept/session/model allocation.
+        security.verify_signature(websocket)
+        await websocket.accept()
+        grant, start = await asyncio.wait_for(
+            security.admit_stream(websocket), settings.telephony_start_timeout_s,
+        )
+        remaining = grant.deadline - security.time.monotonic()
+        if remaining <= 0:
+            security.deny()
+        async with asyncio.timeout(remaining):
+            session = CallSession(security.BoundedStream(websocket, grant, start))
+            await session.handle()
+    except (HTTPException, TimeoutError, WebSocketDisconnect):
+        pass
+    except Exception:
+        # No exception text/trace: provider payloads or credentials may be present.
+        logger.error("Sandbox media session failed")
+    finally:
+        if session is not None:
+            await session.aclose()
+        if grant is not None:
+            security.admission.detach(grant)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1008)
 
 
 def _asterisk_authorized(headers) -> bool:
@@ -241,6 +292,9 @@ async def transfer_harness(payload: TransferHarnessRequest) -> TransferHarnessRe
     Set ``execute_live_update=true`` with a valid ``call_sid`` to perform a
     real Twilio call update.
     """
+    if settings.telephony_sandbox_enabled:
+        # Never let debug or a payload turn the private harness into public control.
+        raise HTTPException(status_code=403, detail="Transfer harness is disabled in sandbox mode")
     if not settings.transfer_harness_enabled and not settings.debug:
         raise HTTPException(status_code=403, detail="Transfer harness is disabled")
 

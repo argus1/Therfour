@@ -34,6 +34,45 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     # Public hostname used to construct the wss:// URL returned in TwiML.
     public_host: str = "localhost"
+    # Opt-in Twilio test-only boundary; private Asterisk behavior is independent.
+    telephony_sandbox_enabled: bool = False
+    # Exact external HTTPS origin (including explicit port, if any), never Host/X-Forwarded-*.
+    telephony_public_origin: str = ""
+    telephony_approved_callers: str = ""
+    telephony_outbound_allowlist: str = ""
+    telephony_call_timeout_s: float = Field(default=300, ge=1, le=300)
+    telephony_start_timeout_s: float = Field(default=10, ge=1, le=30)
+    telephony_max_frame_bytes: int = Field(default=16384, ge=1024, le=65536)
+    telephony_max_audio_bytes: int = Field(default=6400, ge=160, le=8000)
+    telephony_max_body_bytes: int = Field(default=16384, ge=1024, le=65536)
+    telephony_test_opener: str = Field(
+        default="This is a non-production automated test, not a live support service.",
+        min_length=1, max_length=500,
+    )
+
+    @field_validator("telephony_public_origin")
+    @classmethod
+    def validate_telephony_origin(cls, value: str) -> str:
+        if not value:
+            return value  # Empty is safe: admission fails closed when enabled.
+        try:
+            url = urlsplit(value)
+            valid = (
+                url.scheme == "https" and bool(url.hostname)
+                and value == f"https://{url.netloc}" and not url.netloc.endswith(":")
+                and url.username is None and url.password is None
+                and not url.path and not url.query and not url.fragment
+                and not any(c.isspace() for c in value)
+                and value.isascii()
+                and not any(ord(c) < 32 or c in "\\\"'<>" for c in value)
+            )
+            _ = url.port
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError("TELEPHONY_PUBLIC_ORIGIN must be an exact HTTPS origin without a trailing slash")
+        return value
+
     # Private Asterisk/ARI integration; requires one application worker.
     asterisk_enabled: bool = False
     asterisk_ari_url: str = "http://127.0.0.1:8088/ari"

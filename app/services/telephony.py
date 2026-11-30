@@ -51,6 +51,7 @@ from app.services import llm, stt, tts
 from app.services import turn_strategy
 from app.services import waiting_audio
 from app.services import transfer_services
+from app.services import telephony_security
 from app.services.stt_confidence import LowConfidenceHandler
 from app.services.gpu_telemetry import track
 from app.services.tts import PIPER_SAMPLE_RATE
@@ -1304,6 +1305,8 @@ class CallSession:
                 # direct. This only provides post-operator-hangup re-engagement.
                 scheme = "https"
                 action_url = f"{scheme}://{settings.public_host}/calls/transfer-completed"
+                if settings.telephony_sandbox_enabled:
+                    action_url = telephony_security.public_url("/calls/transfer-completed")
 
             twiml = build_transfer_twiml(
                 transfer.target_kind,
@@ -1470,6 +1473,7 @@ def build_transfer_twiml(
     metadata: Optional[dict[str, str]] = None,
     action_url: Optional[str] = None,
 ) -> str:
+    telephony_security.validate_destination(target_kind, target)
     normalized = _normalize_transfer_target(target_kind, target)
     metadata = metadata or {}
     _validate_transfer_target(normalized, metadata)
@@ -1481,7 +1485,8 @@ def build_transfer_twiml(
     if target_kind == "number" and metadata:
         if settings.transfer_metadata_mode == "strict":
             raise ValueError("metadata is not supported for number transfers in strict mode")
-        logger.info("Compatibility mode: PSTN transfer metadata retained in logs only: %s", metadata)
+        if not settings.telephony_sandbox_enabled:
+            logger.info("Compatibility mode: PSTN transfer metadata retained in logs only: %s", metadata)
 
     safe_announcement = escape(announcement.strip() or _default_transfer_announcement(target))
     destination = escape(sip_target if target_kind == "sip" else normalized)
@@ -1515,6 +1520,8 @@ def _normalize_transfer_target(target_kind: Literal["number", "sip"], target: st
 
 
 def _validate_transfer_target(target: str, metadata: dict[str, str]) -> None:
+    # Must precede the historical emergency shortcut and catalog/custom flags.
+    telephony_security.validate_destination("sip" if target.startswith("sip:") else "number", target)
     if target in {"911", "988"}:
         return
 
@@ -1584,7 +1591,26 @@ def _extract_sip_domain(sip_uri: str) -> str:
 
 
 def twilio_transfer_call_update(call_sid: str, twiml: str) -> None:
+    grant = None
+    reopen = False
+    if settings.telephony_sandbox_enabled:
+        grant, twiml, reopen = telephony_security.validate_call_update(call_sid, twiml)
     from twilio.rest import Client
 
-    client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
-    client.calls(call_sid).update(twiml=twiml)
+    try:
+        client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
+        if settings.telephony_sandbox_enabled:
+            # Provider-side total-call cap also covers ringing/transfer legs,
+            # while the local absolute deadline caps media/inference lifetime.
+            client.calls(call_sid).update(
+                twiml=twiml, time_limit=max(1, int(settings.telephony_call_timeout_s)),
+            )
+        else:
+            client.calls(call_sid).update(twiml=twiml)
+    except Exception:
+        if settings.telephony_sandbox_enabled:
+            raise ValueError("Sandbox provider update failed") from None
+        raise
+    if grant is not None:
+        with telephony_security.admission.lock:
+            grant.reopen_pending = reopen
