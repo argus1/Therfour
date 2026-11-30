@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt")
 
-STTBackendName = Literal["whisper", "sherpa"]
+STTBackendName = Literal["whisper", "sherpa", "riva"]
 
 
 # ---------------------------------------------------------------------------
@@ -311,6 +311,31 @@ class _SherpaBackend(STTBackend):
 # Backend registry & selection
 # ---------------------------------------------------------------------------
 
+class _RivaBackend(STTBackend):
+    """External Riva ASR; selection is explicit and failure uses the old stack."""
+
+    def transcribe(self, audio: np.ndarray, language: Optional[str]) -> TranscriptionResult:
+        from app.services import riva
+
+        text, detected_language, confidence = riva.recognize(audio, language)
+        quality = _quality_score(text)
+        failure = ""
+        if not text:
+            failure = "no_speech"
+        elif len(text) < settings.stt_min_text_characters or quality < settings.stt_min_quality_score:
+            failure = "low_quality"
+        return TranscriptionResult(
+            text="" if failure else text,
+            language=detected_language,
+            confidence=confidence,
+            language_confidence=0.0,
+            transcript_quality_score=quality,
+            backend_name="riva",
+            failure_reason=failure,
+            audio_duration_s=len(audio) / settings.audio_sample_rate_whisper,
+        )
+
+
 _whisper_backend: Optional[_WhisperBackend] = None
 _sherpa_backend: Optional[_SherpaBackend] = None
 
@@ -339,6 +364,18 @@ def _transcribe(
     preferred_backend: Optional[STTBackendName],
 ) -> TranscriptionResult:
     primary = (preferred_backend or settings.stt_primary_backend).lower()
+
+    if primary == "riva":
+        try:
+            result = _RivaBackend().transcribe(audio, language)
+            if not result.failure_reason:
+                return result
+        except Exception as exc:
+            # Do not log transcripts, endpoint credentials, or raw RPC details.
+            logger.warning("Riva ASR failed (%s); using existing STT stack", type(exc).__name__)
+        # Explicit Whisper prevents recursion even when configured primary=Riva.
+        result = _transcribe(audio, language, "whisper")
+        return result.model_copy(update={"fallback_used": True})
 
     if primary == "sherpa":
         return _get_sherpa_backend().transcribe(audio, language)

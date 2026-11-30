@@ -107,6 +107,10 @@ For optional local F5-TTS CUDA synthesis, startup warm-up, Piper fallback and
 verified demo-host latency/listening artifacts, see
 [Documentation/F5-CUDA.md](Documentation/F5-CUDA.md).
 
+The optional Riva ASR/TTS prototype is disabled by default and currently a
+**no-go on the demo host**. Requirements, blockers, fallback behavior and the
+resume gate are in [Documentation/Riva-evaluation.md](Documentation/Riva-evaluation.md).
+
 ```bash
 cp .env.example .env   # edit as above
 docker compose up --build

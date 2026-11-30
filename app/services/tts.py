@@ -233,6 +233,33 @@ class F5CUDALocalSpeechSynthesizer:
         )
 
 
+@dataclass(frozen=True)
+class RivaSpeechSynthesizer:
+    """Optional Riva unary TTS; emits canonical PCM before any caller playback."""
+
+    backend_name: str = "riva"
+
+    async def synthesize(
+        self,
+        text: str,
+        *,
+        voice: str | None = None,
+        language: str | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> np.ndarray:
+        def run() -> np.ndarray:
+            from app.services import riva
+
+            try:
+                # Legacy call-flow voice aliases are not Riva voice names.
+                # Select Riva voices only through the per-locale configuration.
+                return riva.synthesize(text, language, PIPER_SAMPLE_RATE)
+            except Exception as exc:
+                raise UnsupportedError(f"Riva synthesis failed ({type(exc).__name__})") from exc
+
+        return await asyncio.get_running_loop().run_in_executor(_executor, run)
+
+
 def _synthesize_f5_cuda_local_sync(
     text: str,
     *,
@@ -394,6 +421,8 @@ class SessionStickyFallbackSpeechSynthesizer:
 
 def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
     normalized = backend.lower()
+    if normalized == "riva":
+        return RivaSpeechSynthesizer()
     if normalized == "f5_http":
         return F5HTTPSpeechSynthesizer()
     if normalized == "f5_mlx_local":
@@ -405,7 +434,9 @@ def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
 
 def _build_synthesizer() -> SpeechSynthesizer:
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if settings.tts_fallback_backend != "piper" or primary.backend_name == "piper":
+    if primary.backend_name != "riva" and (
+        settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
+    ):
         return primary
     return FallbackSpeechSynthesizer(primary=primary, fallback=PiperSpeechSynthesizer())
 
@@ -413,7 +444,9 @@ def _build_synthesizer() -> SpeechSynthesizer:
 def build_session_synthesizer() -> SpeechSynthesizer:
     """Build a synthesizer suitable for one call session with sticky fallback."""
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if settings.tts_fallback_backend != "piper" or primary.backend_name == "piper":
+    if primary.backend_name != "riva" and (
+        settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
+    ):
         return primary
     return SessionStickyFallbackSpeechSynthesizer(
         primary=primary,
@@ -612,6 +645,18 @@ _F5_MLX_SAMPLE_RATE = 24000
 
 def _select_voice(voice: str | None, language: str | None, backend: str) -> VoiceSelection:
     """Resolve requested voice/language to backend-specific voice selection."""
+    if backend == "riva":
+        from app.services import riva
+
+        try:
+            code = riva.language_code(language)
+        except ValueError:
+            return VoiceSelection(voice_id="", model_path="", sample_rate=PIPER_SAMPLE_RATE)
+        return VoiceSelection(
+            voice_id=settings.riva_tts_voices.get(code) or f"server-default:{code}",
+            model_path="",
+            sample_rate=PIPER_SAMPLE_RATE,
+        )
     if backend in ("f5_http", "f5_mlx_local", "f5_cuda_local"):
         voice_id = _resolve_f5_voice(language=language, requested_voice=voice)
         return VoiceSelection(

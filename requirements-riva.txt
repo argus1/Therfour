@@ -1,0 +1,3 @@
+# Optional CPU-side gRPC client only. Never installs the Riva server/CUDA stack.
+# Pin this client and verify its generated schema against the chosen server.
+nvidia-riva-client==2.19.0

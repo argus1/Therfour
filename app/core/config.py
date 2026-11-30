@@ -93,7 +93,7 @@ class Settings(BaseSettings):
     # Maximum retry attempts for low-confidence confirmations
     stt_max_retries: int = 3
     # "whisper" is the primary backend; set to "sherpa" to use Sherpa-ONNX directly.
-    stt_primary_backend: Literal["whisper", "sherpa"] = "whisper"
+    stt_primary_backend: Literal["whisper", "sherpa", "riva"] = "whisper"
     # Fall back to Sherpa-ONNX when all Whisper decode attempts are exhausted.
     stt_sherpa_fallback_enabled: bool = True
     # Directory that contains encoder.int8.onnx and decoder.int8.onnx for Sherpa.
@@ -111,8 +111,21 @@ class Settings(BaseSettings):
     vad_preroll_ms: int = 96
 
     # ── TTS ──────────────────────────────────────────────────────────────────
-    tts_backend: Literal["piper", "f5_http", "f5_mlx_local", "f5_cuda_local"] = "f5_http"
+    tts_backend: Literal["piper", "f5_http", "f5_mlx_local", "f5_cuda_local", "riva"] = "f5_http"
     tts_fallback_backend: Literal["none", "piper"] = "piper"
+    # Optional external Riva gRPC services. No SDK/model import on default paths.
+    riva_asr_server: str = "localhost:50051"
+    riva_tts_server: str = "localhost:50052"
+    riva_timeout_s: float = Field(default=1.0, gt=0, le=10)
+    riva_use_ssl: bool = False
+    riva_ssl_cert: Optional[str] = None
+    riva_default_language: str = "en"
+    # Explicit deployed-language allowlist, not a claim about all Riva models.
+    riva_language_codes: dict[str, str] = Field(default_factory=lambda: {
+        "en": "en-US", "es": "es-US",
+    })
+    # Per-locale Riva voice names; empty lets the server select a matching voice.
+    riva_tts_voices: dict[str, str] = Field(default_factory=dict)
     # Optional CUDA backend; dependencies are not needed by Piper/HTTP/MLX.
     f5_cuda_model: str = "F5TTS_v1_Base"
     f5_cuda_device: str = "cuda"

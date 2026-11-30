@@ -1,5 +1,10 @@
 # STT Benchmark Harness
 
+For the optional Riva ASR/TTS evaluation, hardware/licensing blockers, test
+evidence and outstanding multilingual quality/latency measurements, see
+[Riva evaluation](../Documentation/Riva-evaluation.md). No real Riva inference
+results are available; loopback contract tests are not quality benchmarks.
+
 For private live GPU utilization/VRAM/temperature, aggregate call/STT/LLM/TTS
 correlation, a terminal viewer, and an off/on call-latency check, see
 [GPU showcase telemetry](../Documentation/GPU-telemetry.md). Baseline/viewer modes
