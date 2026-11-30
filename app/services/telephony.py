@@ -52,6 +52,7 @@ from app.services import turn_strategy
 from app.services import waiting_audio
 from app.services import transfer_services
 from app.services.stt_confidence import LowConfidenceHandler
+from app.services.gpu_telemetry import track
 from app.services.tts import PIPER_SAMPLE_RATE
 from app.services.vad import StreamingSpeechDetector, silero_vad_available
 
@@ -208,6 +209,7 @@ class CallSession:
 
     # ── Public entry point ────────────────────────────────────────────────────
 
+    @track("call")
     async def handle(self) -> None:
         """Consume Twilio WebSocket messages for the duration of the call."""
         async for raw in self._ws.iter_text():
@@ -326,6 +328,7 @@ class CallSession:
                 self._active_turn_task = None
             self._finish_turn_processing()
 
+    @track("turn")
     async def _run_turn(self, audio: np.ndarray) -> None:
         turn_id = str(uuid4())
         self._turn_sequence += 1

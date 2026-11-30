@@ -32,6 +32,8 @@ benchmarks/results/*
 !benchmarks/results/inference_issue9.json
 !benchmarks/results/inference_issue9.csv
 !benchmarks/results/inference_issue9.md
+# Reviewed numeric-only Issue #10 evidence; keep all raw runtime captures ignored.
+!benchmarks/results/gpu_telemetry_issue10.json
 third_party/audio_quality_testing_samples/
 
 .VSCodeCounter/2026-07-17_03-12-28/details.md

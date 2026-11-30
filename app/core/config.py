@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
 
+    # Opt-in, bounded content-free showcase capture; new output file per run/worker.
+    gpu_telemetry_enabled: bool = False
+    gpu_telemetry_output: str = "benchmarks/results/gpu-telemetry.jsonl"
+    gpu_telemetry_interval_s: float = Field(default=1.0, ge=0.5, le=60)
+    gpu_telemetry_max_samples: int = Field(default=3600, ge=1, le=86400)
+
     # ── Twilio ───────────────────────────────────────────────────────────────
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

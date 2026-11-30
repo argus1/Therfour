@@ -26,6 +26,7 @@ import numpy as np
 from scipy.signal import resample_poly
 
 from app.core.config import settings
+from app.services.gpu_telemetry import track
 from app.models.schemas import EmptyOutputError, UnsupportedError
 
 logger = logging.getLogger(__name__)
@@ -851,6 +852,7 @@ async def _synthesize_f5_http(
     return _resample_to_piper_rate(samples, sample_rate)
 
 
+@track("tts")
 async def synthesize(
     text: str,
     *,

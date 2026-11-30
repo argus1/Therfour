@@ -17,6 +17,10 @@ and measured multilingual CPU/CUDA performance are documented in the
 See [cuDNN compatibility](cuDNN-compatibility.md) for the shared CUDA12 profile,
 resolved-library checks, clean setup and strict Whisper/F5 smoke validation.
 
+For opt-in live GPU/activity capture, the private terminal showcase view, DCGM
+discovery and the measured `nvidia-smi` fallback, see
+[GPU telemetry](GPU-telemetry.md).
+
 ## Compatibility baseline
 
 - Native Linux Docker Engine; recommended host: Ubuntu 22.04/24.04 x86-64.

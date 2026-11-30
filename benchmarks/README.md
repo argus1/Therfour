@@ -1,5 +1,10 @@
 # STT Benchmark Harness
 
+For private live GPU utilization/VRAM/temperature, aggregate call/STT/LLM/TTS
+correlation, a terminal viewer, and an off/on call-latency check, see
+[GPU showcase telemetry](../Documentation/GPU-telemetry.md). Baseline/viewer modes
+need no Python GPU packages or DCGM; all runtime captures are opt-in and bounded.
+
 For a single stage-separated STT/LLM/TTS CPU versus NVIDIA run, cold/warm
 latency, first-response timing, concurrency, GPU telemetry, and JSON/CSV/Markdown
 demo artifacts, see [Inference benchmarks](../Documentation/Inference-benchmarks.md).

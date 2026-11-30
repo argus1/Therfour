@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, ExitStack
+from pathlib import Path
 
 from fastapi import FastAPI
 
 from app.api.routes import calls, health
 from app.core.config import settings
 from app.services.gpu_diagnostics import configure_gpu
+from app.services.gpu_telemetry import GPUSampler
 from app.services.ollama_bootstrap import ensure_model_loaded
 from app.services.tts import initialize_tts
 
@@ -27,7 +29,13 @@ async def lifespan(application: FastAPI):
     application.state.tts_startup = await initialize_tts()
     logger.info("Starting up – bootstrapping Ollama model …")
     await ensure_model_loaded()
-    yield
+    with ExitStack() as capture:
+        if settings.gpu_telemetry_enabled:
+            capture.enter_context(GPUSampler(
+                Path(settings.gpu_telemetry_output), settings.gpu_telemetry_interval_s,
+                settings.gpu_telemetry_max_samples,
+            ))
+        yield
     logger.info("Shutting down.")
 
 

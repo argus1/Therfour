@@ -14,6 +14,7 @@ from typing import AsyncIterator, Optional
 import httpx
 
 from app.core.config import settings
+from app.services.gpu_telemetry import track
 from app.services.llm_backends import get_backend, llm_timeout_seconds
 from app.services import rag
 from app.services import transfer_services
@@ -166,6 +167,7 @@ class TurnConstruction:
     rag_used: bool
 
 
+@track("llm")
 async def generate(
     messages: list[dict],
     strategy: Optional[str] = None,

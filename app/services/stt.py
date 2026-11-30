@@ -19,6 +19,7 @@ from faster_whisper import WhisperModel
 
 from app.core.config import settings
 from app.models.schemas import TranscriptionResult
+from app.services.gpu_telemetry import track
 from app.services.whisper_runtime import select_compute_type
 
 logger = logging.getLogger(__name__)
@@ -372,6 +373,7 @@ def _transcribe(
     return result
 
 
+@track("stt")
 async def transcribe(
     audio: np.ndarray,
     language: Optional[str] = None,
