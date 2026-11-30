@@ -12,6 +12,12 @@ Evaluation date: **2026-05-03**
 > fails current ASR NIM's >=8.0 gate. For issue #13's us-east-2 G6 recommendation,
 > observed account quotas/prices, entitlement gates, and pre-telephony audio
 > verification, see [NeMo / NIM evaluation](NeMo-NIM-evaluation.md).
+>
+> Issue #14 is a separate **LLM NIM** assessment: the selected Llama 3.1 8B
+> candidate needs at least 24 GB GPU memory and lists L40S as verified hardware.
+> Prefer an isolated Ohio `g6e.2xlarge`, not the Speech NIM L4 sizing above.
+> See [LLM NIM evaluation](NIM-LLM-evaluation.md) for measured local limitations,
+> current Ohio prices/quotas, licensing gates, and text-first validation.
 
 ## Scope and assumptions
 

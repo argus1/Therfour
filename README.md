@@ -129,6 +129,13 @@ and defines audio-file verification before telephony. Deployment remains gated
 on supported hardware and NVIDIA entitlement/access; no real NIM smoke or
 comparative benchmark has run.
 
+For issue #14's separate **LLM NIM** hardware assessment, see
+[Documentation/NIM-LLM-evaluation.md](Documentation/NIM-LLM-evaluation.md).
+The selected Llama 3.1 8B candidate does not fit the local RTX 2080 Ti;
+an isolated Ohio `g6e.2xlarge` (L40S) is recommended conditionally. Access,
+domain-use/license approval, implementation, and live benchmarking remain open;
+Ollama stays the default and no NIM resources have been provisioned.
+
 The optional TensorRT Piper pilot is also **no-go for the demo**: real conversion
 is blocked by a dynamic model operator. Cache guards, existing-Piper fallback,
 baseline latency/memory evidence and remaining quality gates are documented in
