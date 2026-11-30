@@ -75,15 +75,12 @@ class OllamaBackend(LLMBackend):
         return settings.ollama_model
 
 
-class LMStudioBackend(LLMBackend):
-    """LM Studio adapter using OpenAI-compatible /chat/completions."""
-
-    def endpoint(self) -> str:
-        return f"{settings.lmstudio_base_url.rstrip('/')}/chat/completions"
+class OpenAICompatibleBackend(LLMBackend):
+    """Shared wire format only; each provider owns its endpoint and credentials."""
 
     def payload(self, messages: list[dict[str, str]], *, stream: bool) -> dict:
         return {
-            "model": settings.lmstudio_model,
+            "model": self.model_name(),
             "messages": messages,
             "temperature": settings.llm_temperature,
             "stream": stream,
@@ -104,29 +101,28 @@ class LMStudioBackend(LLMBackend):
             return [], True
 
         data = json.loads(payload_line)
-        delta = data.get("choices", [{}])[0].get("delta", {})
+        choices = data.get("choices") or []
+        delta = choices[0].get("delta", {}) if choices else {}
         token = delta.get("content")
         if token:
             return [str(token)], False
         return [], False
 
+class LMStudioBackend(OpenAICompatibleBackend):
+    """LM Studio adapter using OpenAI-compatible /chat/completions."""
+
+    def endpoint(self) -> str:
+        return f"{settings.lmstudio_base_url.rstrip('/')}/chat/completions"
+
     def model_name(self) -> str:
         return settings.lmstudio_model
 
 
-class OpenAIBackend(LLMBackend):
+class OpenAIBackend(OpenAICompatibleBackend):
     """OpenAI adapter using /chat/completions."""
 
     def endpoint(self) -> str:
         return f"{settings.openai_base_url.rstrip('/')}/chat/completions"
-
-    def payload(self, messages: list[dict[str, str]], *, stream: bool) -> dict:
-        return {
-            "model": settings.openai_model,
-            "messages": messages,
-            "temperature": settings.llm_temperature,
-            "stream": stream,
-        }
 
     def headers(self) -> dict[str, str]:
         api_key = settings.openai_api_key.strip()
@@ -134,29 +130,25 @@ class OpenAIBackend(LLMBackend):
             raise ValueError("OPENAI_API_KEY must be set when llm_provider=openai")
         return {"Authorization": f"Bearer {api_key}"}
 
-    def extract_text(self, data: dict) -> str:
-        choices = data.get("choices", [])
-        if not choices:
-            return ""
-        return str(choices[0].get("message", {}).get("content", ""))
-
-    def iter_stream_tokens(self, line: str) -> tuple[list[str], bool]:
-        if not line or not line.startswith("data:"):
-            return [], False
-
-        payload_line = line[len("data:") :].strip()
-        if payload_line == "[DONE]":
-            return [], True
-
-        data = json.loads(payload_line)
-        delta = data.get("choices", [{}])[0].get("delta", {})
-        token = delta.get("content")
-        if token:
-            return [str(token)], False
-        return [], False
-
     def model_name(self) -> str:
         return settings.openai_model
+
+
+class NIMBackend(OpenAICompatibleBackend):
+    """Opt-in NIM adapter; never inherits OpenAI endpoint/key defaults."""
+
+    def endpoint(self) -> str:
+        return f"{settings.nim_base_url.rstrip('/')}/chat/completions"
+
+    def model_name(self) -> str:
+        return settings.nim_model
+
+    def payload(self, messages: list[dict[str, str]], *, stream: bool) -> dict:
+        return {**super().payload(messages, stream=stream), "max_tokens": settings.nim_max_tokens}
+
+    def headers(self) -> dict[str, str]:
+        api_key = settings.nim_api_key.get_secret_value().strip()
+        return {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
 
 def get_backend(provider: str) -> LLMBackend:
@@ -166,6 +158,8 @@ def get_backend(provider: str) -> LLMBackend:
         return LMStudioBackend()
     if normalized == "openai":
         return OpenAIBackend()
+    if normalized == "nim":
+        return NIMBackend()
     return OllamaBackend()
 
 

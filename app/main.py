@@ -28,8 +28,9 @@ logger = logging.getLogger(__name__)
 async def lifespan(application: FastAPI):
     configure_gpu(settings)
     application.state.tts_startup = await initialize_tts()
-    logger.info("Starting up – bootstrapping Ollama model …")
-    await ensure_model_loaded()
+    if settings.llm_provider == "ollama":
+        logger.info("Starting up – bootstrapping Ollama model …")
+        await ensure_model_loaded()
     async with AsyncExitStack() as services:
         application.state.asterisk = None
         if settings.asterisk_enabled:

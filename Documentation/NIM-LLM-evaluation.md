@@ -1,5 +1,10 @@
 # Optional LLM NIM hardware evaluation — issue #14
 
+> Deployment update: the owner authorized and provisioned shared GPU host is
+> documented in the [runtime record](EC2-NIM-runtime.md). An opt-in NIM client
+> and offline contract tests now exist. The original assessment below records
+> pre-deployment findings; live model/quality/benchmark gates remain open.
+
 Evaluated **2026-11-30** for [issue #14](https://github.com/argus1/Therfour/issues/14).
 **Local NO-GO for the selected candidate; recommend an isolated us-east-2
 `g6e.2xlarge` trial only after access, license/use-policy, and budget approval.**
@@ -106,16 +111,17 @@ startup gate. This is not a measured concurrency or latency guarantee.
 
 ## Existing integration and pre-telephony verification
 
-The [backend interface](../app/services/llm_backends.py) already has separate
-Ollama and OpenAI-style payload/stream parsers, but **no NIM provider exists**.
-The [settings](../app/core/config.py) accept only `ollama`, `lmstudio`, and
-`openai`; `ollama` remains the default. The OpenAI adapter requires an API key,
-whereas a private self-hosted NIM may not. Transport similarity is reusable
-design input, not a tested drop-in integration. Do not route the experiment to
-the default public OpenAI URL or invent a provider value that silently falls
-back to Ollama.
+Following deployment authorization, the
+[backend interface](../app/services/llm_backends.py) now implements a separate
+**opt-in `nim` provider** sharing JSON/SSE parsing with the OpenAI-compatible
+backends. The [settings](../app/core/config.py) accept `ollama`, `lmstudio`,
+`openai`, and `nim`; **Ollama remains the default**. NIM has independent
+endpoint/model/key/output settings, a loopback URL by default, optional secret
+auth, and no inheritance of the public OpenAI endpoint/key. Contract tests cover
+transport, application prompt/RAG/directive wiring, failures, and configuration
+rollback, but do not establish real model compatibility or quality.
 
-After the owner approves a separate implementation/deployment:
+After the owner confirms the remaining model/license gates:
 
 1. Record image digest, served model ID, actual compatible profile/precision,
    GPU/driver, container engine, tokenizer, context/output limits, and cache path.
@@ -124,7 +130,7 @@ After the owner approves a separate implementation/deployment:
 2. Verify liveness/readiness and `/v1/models`, then run synthetic **text** chat
    in both non-streaming and streaming modes. Prove a real completion, correct
    SSE termination, bounded output, cancellation, and deadlines.
-3. Implement an explicitly opt-in isolated backend. Reuse the
+3. Use the existing explicitly opt-in isolated backend, which reuses the
    [application prompt and directive handling](../app/services/llm.py),
    [RAG](../app/services/rag.py), and
    [turn strategy](../app/services/turn_strategy.py). Preserve Ollama as the
@@ -155,12 +161,15 @@ because a hardware recommendation exists.
 
 ## Evidence and remaining issue work
 
-Requirements research and hardware sizing are complete. Model suitability,
-owner license/access approval, isolated adapter, real help/refusal/transfer
-tests, real NIM startup/completions, configuration rollback from NIM, and
-comparative latency/quality remain **open**. No live NIM result is claimed.
+Requirements research, hardware provisioning, isolated adapter implementation,
+and tested configuration-only rollback are complete. Model suitability,
+owner license/access approval, real help/refusal/transfer tests, real NIM
+startup/completions, and comparative latency/quality remain **open**. No live NIM
+result is claimed. See the [runtime record](EC2-NIM-runtime.md) for **860 local
+tests passed / 4 skipped** and **235 remote client tests passed**. Prompt/RAG/
+directive wiring is tested with synthetic responses, not a real Llama model.
 
-Documentation-only regression check: **111 passed** across the existing LLM
+Earlier documentation-only regression check: **111 passed** across the existing LLM
 backend, LLM service, RAG, and API tests; one existing `audioop` deprecation
 warning. These CPU-safe tests are not NIM inference or quality measurements.
 

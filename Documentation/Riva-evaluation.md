@@ -1,5 +1,10 @@
 # Optional Riva evaluation — issue #11
 
+> Deployment update (2026-11-30): a shared Ohio L40S host is now provisioned;
+> see the [runtime record](EC2-NIM-runtime.md). The local demo host remains
+> unsupported. Real Speech NIM inference still requires confirmed rights/access
+> and server deployment; no live smoke/quality result is implied.
+
 ## Decision: NO-GO for the current demo host
 
 Reviewed 2026-11-30, before enabling this experiment for an event. Keep the

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Literal, Optional
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -178,7 +179,7 @@ class Settings(BaseSettings):
     piper_tensorrt_timeout_s: float = Field(default=30, gt=0, le=300)
 
     # ── LLM ──────────────────────────────────────────────────────────────────
-    llm_provider: Literal["ollama", "lmstudio", "openai"] = "ollama"
+    llm_provider: Literal["ollama", "lmstudio", "openai", "nim"] = "ollama"
     # Request timeout shared by all LLM providers.
     llm_timeout: float = 60.0
     # Keep this separate so LM Studio can be phased out for a custom interface later.
@@ -210,6 +211,40 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-mini"
     openai_api_key: str = ""
+
+    # ── LLM – NIM (explicit opt-in private OpenAI-compatible endpoint) ────────
+    nim_base_url: str = "http://127.0.0.1:8000/v1"
+    nim_model: str = Field(default="meta/llama-3.1-8b-instruct", min_length=1)
+    nim_api_key: SecretStr = SecretStr("")
+    nim_max_tokens: int = Field(default=256, ge=1, le=4096)
+
+    @field_validator("nim_base_url")
+    @classmethod
+    def validate_nim_base_url(cls, value: str) -> str:
+        """Require an explicit HTTP endpoint without embedded credentials."""
+        value = value.strip()
+        try:
+            url = urlsplit(value)
+            valid = (
+                url.scheme in {"http", "https"} and bool(url.hostname)
+                and url.username is None and url.password is None
+                and not url.query and not url.fragment
+                and not any(char.isspace() for char in value)
+            )
+            _ = url.port  # Reject malformed/out-of-range ports, too.
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError("NIM_BASE_URL must be an HTTP(S) base URL without credentials, query, or fragment")
+        return value.rstrip("/")
+
+    @field_validator("nim_model")
+    @classmethod
+    def validate_nim_model(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("NIM_MODEL must not be blank")
+        return value
 
     # ── RAG ─────────────────────────────────────────────────────────────────
     rag_enabled: bool = False

@@ -1,5 +1,10 @@
 # Optional NeMo / Speech NIM evaluation — issue #13
 
+> Deployment update: a shared Ohio `g6e.2xlarge` is now provisioned for this and
+> issues #11/#14; see the [runtime record](EC2-NIM-runtime.md). This removes the
+> missing-host blocker, not the remaining license/model-endpoint gates. The
+> original hardware assessment below remains historical evidence.
+
 Evaluated **2026-11-30**. Status: **local Speech NIM NO-GO; EC2 deployment
 deferred pending entitlement/access and approval of the test budget**. No EC2
 resources were provisioned, existing instances restarted, server images pulled,

@@ -18,6 +18,11 @@ Evaluation date: **2026-05-03**
 > Prefer an isolated Ohio `g6e.2xlarge`, not the Speech NIM L4 sizing above.
 > See [LLM NIM evaluation](NIM-LLM-evaluation.md) for measured local limitations,
 > current Ohio prices/quotas, licensing gates, and text-first validation.
+>
+> Deployment update: one shared `g6e.2xlarge` with encrypted 300 GiB gp3 has
+> now been provisioned for issues #11/#13/#14. See the
+> [runtime record](EC2-NIM-runtime.md) for actual hardware, private management,
+> automatic stop, and remaining model/license gates.
 
 ## Scope and assumptions
 

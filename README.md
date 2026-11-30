@@ -125,16 +125,19 @@ The optional Riva ASR/TTS prototype is disabled by default and currently a
 resume gate are in [Documentation/Riva-evaluation.md](Documentation/Riva-evaluation.md).
 The [NeMo / NIM evaluation](Documentation/NeMo-NIM-evaluation.md) selects one
 offline ASR NIM using that existing adapter, recommends an Ohio EC2 test host,
-and defines audio-file verification before telephony. Deployment remains gated
-on supported hardware and NVIDIA entitlement/access; no real NIM smoke or
+and defines audio-file verification before telephony. Model deployment remains
+gated on NVIDIA entitlement/access; no real NIM smoke or
 comparative benchmark has run.
 
 For issue #14's separate **LLM NIM** hardware assessment, see
 [Documentation/NIM-LLM-evaluation.md](Documentation/NIM-LLM-evaluation.md).
 The selected Llama 3.1 8B candidate does not fit the local RTX 2080 Ti;
 an isolated Ohio `g6e.2xlarge` (L40S) is recommended conditionally. Access,
-domain-use/license approval, implementation, and live benchmarking remain open;
-Ollama stays the default and no NIM resources have been provisioned.
+domain-use/license approval and live benchmarking remain open;
+Ollama stays the default. A shared Ohio GPU host is now provisioned and the NIM
+client is opt-in; model downloads/deployment still require approval. See the
+[EC2 runtime record](Documentation/EC2-NIM-runtime.md) for security, automatic
+stop, measured hardware, validation evidence, and remaining gates.
 
 The optional TensorRT Piper pilot is also **no-go for the demo**: real conversion
 is blocked by a dynamic model operator. Cache guards, existing-Piper fallback,

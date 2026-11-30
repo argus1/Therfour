@@ -98,6 +98,26 @@ def test_ollama_server_limits_are_configurable(compose_config) -> None:
 
 
 @pytest.mark.parametrize("gpu", [False, True])
+def test_nim_dotenv_passthrough_and_rollback(compose_config, tmp_path, gpu) -> None:
+    dotenv = tmp_path / ".env"
+    values = (
+        "NIM_BASE_URL=http://nim.internal:8000/v1\n"
+        "NIM_MODEL=private-model\nNIM_API_KEY=synthetic-private-key\nNIM_MAX_TOKENS=96\n"
+    )
+    dotenv.write_text("LLM_PROVIDER=nim\n" + values)
+    env = compose_config(gpu=gpu)["services"]["app"]["environment"]
+    assert env["LLM_PROVIDER"] == "nim"
+    assert env["NIM_BASE_URL"] == "http://nim.internal:8000/v1"
+    assert env["NIM_MODEL"] == "private-model"
+    assert env["NIM_API_KEY"] == "synthetic-private-key"
+    assert env["NIM_MAX_TOKENS"] == "96"
+    dotenv.write_text("LLM_PROVIDER=ollama\n" + values)
+    rolled_back = compose_config(gpu=gpu)["services"]["app"]["environment"]
+    assert rolled_back["LLM_PROVIDER"] == "ollama"
+    assert rolled_back["OLLAMA_BASE_URL"] == "http://ollama:11434"
+
+
+@pytest.mark.parametrize("gpu", [False, True])
 def test_sandbox_exposes_only_loopback_app_and_preserves_storage(compose_config, gpu: bool) -> None:
     base = compose_config(gpu=gpu)
     private = compose_config(gpu=gpu, sandbox=True)

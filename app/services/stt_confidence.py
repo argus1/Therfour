@@ -11,7 +11,7 @@ import httpx
 
 from app.core.config import settings
 from app.models.schemas import TranscriptionResult
-from app.services.llm_backends import get_backend
+from app.services.llm_backends import get_backend, llm_timeout_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -109,10 +109,11 @@ async def _paraphrase_transcript(text: str) -> str:
         ]
         payload = backend.payload(messages, stream=False)
 
-        async with httpx.AsyncClient(timeout=settings.ollama_timeout) as client:
+        async with httpx.AsyncClient(timeout=llm_timeout_seconds()) as client:
             resp = await client.post(
                 backend.endpoint(),
                 json=payload,
+                headers=backend.headers(),
             )
             resp.raise_for_status()
             paraphrase = backend.extract_text(resp.json())

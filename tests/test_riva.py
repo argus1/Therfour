@@ -192,7 +192,9 @@ async def test_real_grpc_loopback_contract(monkeypatch, language, text):
 
     class ASR(asr_grpc.RivaSpeechRecognitionServicer):
         def Recognize(self, request, context):
-            assert context.time_remaining() <= 1.0
+            # gRPC's server deadline can round above the client's 1s timeout
+            # (observed 1.009s on EC2); still require a finite, bounded deadline.
+            assert 0 < context.time_remaining() <= 1.1
             assert request.config.language_code == {"en": "en-US", "es": "es-US"}[language]
             return asr_pb.RecognizeResponse(results=[asr_pb.SpeechRecognitionResult(
                 alternatives=[asr_pb.SpeechRecognitionAlternative(transcript=text, confidence=0.9)],
@@ -200,6 +202,7 @@ async def test_real_grpc_loopback_contract(monkeypatch, language, text):
 
     class TTS(tts_grpc.RivaSpeechSynthesisServicer):
         def Synthesize(self, request, context):
+            assert 0 < context.time_remaining() <= 1.1
             assert request.sample_rate_hz == 22050
             assert request.language_code == {"en": "en-US", "es": "es-US"}[language]
             return tts_pb.SynthesizeSpeechResponse(audio=b"\x00\x40" * 2205)
@@ -216,6 +219,9 @@ async def test_real_grpc_loopback_contract(monkeypatch, language, text):
         monkeypatch.setattr(settings, "riva_ssl_cert", None)
         monkeypatch.setattr(settings, "riva_timeout_s", 1.0)
         monkeypatch.setattr(settings, "riva_language_codes", {"en": "en-US", "es": "es-US"})
+        monkeypatch.setattr(stt, "_get_whisper_backend", MagicMock(
+            side_effect=AssertionError("loopback contract must not load a model"),
+        ))
         try:
             result = await stt.transcribe(np.zeros(16000, dtype=np.float32), language, "riva")
             assert result.text == text
