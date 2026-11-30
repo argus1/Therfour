@@ -1,4 +1,4 @@
-"""Text-to-speech service backed by Piper (local, open-source).
+"""Text-to-speech service with Piper and optional HTTP/MLX/CUDA F5 backends.
 
 Piper is invoked as a subprocess that reads text on stdin and writes raw
 16-bit PCM to stdout.  See https://github.com/rhasspy/piper for installation
@@ -212,6 +212,70 @@ class F5MLXLocalSpeechSynthesizer:
         )
 
 
+@dataclass(frozen=True)
+class F5CUDALocalSpeechSynthesizer:
+    """Local CUDA F5-TTS with blocking GPU work kept off the event loop."""
+
+    backend_name: str = "f5_cuda_local"
+
+    async def synthesize(
+        self,
+        text: str,
+        *,
+        voice: str | None = None,
+        language: str | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> np.ndarray:
+        return await asyncio.get_running_loop().run_in_executor(
+            _executor,
+            partial(_synthesize_f5_cuda_local_sync, text, voice=voice, language=language, options=options),
+        )
+
+
+def _synthesize_f5_cuda_local_sync(
+    text: str,
+    *,
+    voice: str | None = None,
+    language: str | None = None,
+    options: dict[str, Any] | None = None,
+) -> np.ndarray:
+    """Shared application/benchmark path. One configured reference voice is used."""
+    if not text.strip():
+        raise EmptyOutputError("Cannot synthesize empty text")
+    try:
+        from app.services import f5_cuda
+
+        speed = (
+            float(_normalize_options(options)["rate"])
+            if options and any(_OPTION_ALIASES.get(key) == "rate" for key in options)
+            else None
+        )
+        samples, sample_rate = f5_cuda.synthesize(text, speed=speed)
+        return _resample_to_piper_rate(samples, sample_rate)
+    except Exception as exc:
+        # Normalize import, model-load, CUDA/OOM and inference failures so the
+        # existing regular and session-sticky Piper wrappers handle them alike.
+        raise UnsupportedError(f"F5 CUDA synthesis failed: {exc}") from exc
+
+
+async def initialize_tts() -> dict[str, Any]:
+    """Preload/warm local CUDA through the same fallback path as a live call."""
+    if settings.tts_backend != "f5_cuda_local" or not settings.f5_cuda_preload:
+        return {"backend": settings.tts_backend, "preloaded": False}
+    start = time.perf_counter()
+    synthesizer = _build_synthesizer()
+    await synthesizer.synthesize(settings.f5_cuda_warmup_text)
+    report = {
+        "backend": _resolve_observed_backend_name(synthesizer),
+        "preloaded": True,
+        "fallback_used": _resolve_observed_fallback_used(synthesizer),
+        "cold_synthesis_ms": round((time.perf_counter() - start) * 1000, 1),
+        "requested_backend": settings.tts_backend,
+    }
+    logger.info("TTS startup diagnostics: %s", report)
+    return report
+
+
 @dataclass
 class FallbackSpeechSynthesizer:
     """Wrap a primary synthesizer with a fallback synthesizer."""
@@ -333,6 +397,8 @@ def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
         return F5HTTPSpeechSynthesizer()
     if normalized == "f5_mlx_local":
         return F5MLXLocalSpeechSynthesizer()
+    if normalized == "f5_cuda_local":
+        return F5CUDALocalSpeechSynthesizer()
     return PiperSpeechSynthesizer()
 
 
@@ -545,7 +611,7 @@ _F5_MLX_SAMPLE_RATE = 24000
 
 def _select_voice(voice: str | None, language: str | None, backend: str) -> VoiceSelection:
     """Resolve requested voice/language to backend-specific voice selection."""
-    if backend in ("f5_http", "f5_mlx_local"):
+    if backend in ("f5_http", "f5_mlx_local", "f5_cuda_local"):
         voice_id = _resolve_f5_voice(language=language, requested_voice=voice)
         return VoiceSelection(
             voice_id=voice_id,

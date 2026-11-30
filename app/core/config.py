@@ -105,8 +105,20 @@ class Settings(BaseSettings):
     vad_preroll_ms: int = 96
 
     # ── TTS ──────────────────────────────────────────────────────────────────
-    tts_backend: Literal["piper", "f5_http", "f5_mlx_local"] = "f5_http"
+    tts_backend: Literal["piper", "f5_http", "f5_mlx_local", "f5_cuda_local"] = "f5_http"
     tts_fallback_backend: Literal["none", "piper"] = "piper"
+    # Optional CUDA backend; dependencies are not needed by Piper/HTTP/MLX.
+    f5_cuda_model: str = "F5TTS_v1_Base"
+    f5_cuda_device: str = "cuda"
+    f5_cuda_ref_audio_path: str = ""
+    # Supply the exact transcript to avoid implicit Whisper downloads/transcription.
+    f5_cuda_ref_audio_text: str = ""
+    f5_cuda_nfe_step: int = Field(default=32, ge=1)
+    f5_cuda_cfg_strength: float = Field(default=2.0, ge=0)
+    f5_cuda_speed: float = Field(default=1.0, gt=0)
+    f5_cuda_seed: int = Field(default=42, ge=0)
+    f5_cuda_preload: bool = True
+    f5_cuda_warmup_text: str = "Warming up the synthesis engine."
     # f5-tts-mlx model name (HuggingFace repo id); only used when tts_backend="f5_mlx_local"
     f5_mlx_model: str = "lucasnewman/f5-tts-mlx"
     # F5 HTTP endpoint that accepts {text, voice, language, options}

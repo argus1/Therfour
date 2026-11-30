@@ -154,7 +154,14 @@ Then run the TTS comparison benchmark:
 BENCHMARK_RUNS=1 python benchmarks/tts_comparison_benchmark.py
 ```
 
-The raw benchmark JSON includes `cuda_compatibility` and `f5_cuda_local/*` summary keys.
+The raw benchmark JSON includes `config.cuda_compatibility`, `f5_cuda_local/*`
+summary keys and explicit `cold`, `warmup`, and `warm` result phases. CUDA uses
+the application implementation with a fixed seed and a separate reference WAV.
+Independent backend WAVs are listening inputs, not computed human MOS scores.
+The combined WAV prefers successful CUDA audio over MLX/HTTP. Configure
+`TTS_RESULTS_DIR` for independent repeat runs and `PIPER_MODEL_PATH` to select an
+installed voice. See
+[the F5 CUDA deployment and validation record](../Documentation/F5-CUDA.md).
 
 TTS benchmark artifacts are written under:
 

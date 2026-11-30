@@ -103,6 +103,10 @@ The default stack is CPU-only. For opt-in NVIDIA GPU passthrough, host toolkit
 setup, validation commands, and fallback instructions, see
 [Documentation/NVIDIA.md](Documentation/NVIDIA.md).
 
+For optional local F5-TTS CUDA synthesis, startup warm-up, Piper fallback and
+verified demo-host latency/listening artifacts, see
+[Documentation/F5-CUDA.md](Documentation/F5-CUDA.md).
+
 ```bash
 cp .env.example .env   # edit as above
 docker compose up --build
