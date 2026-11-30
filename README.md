@@ -123,6 +123,11 @@ verified demo-host latency/listening artifacts, see
 The optional Riva ASR/TTS prototype is disabled by default and currently a
 **no-go on the demo host**. Requirements, blockers, fallback behavior and the
 resume gate are in [Documentation/Riva-evaluation.md](Documentation/Riva-evaluation.md).
+The [NeMo / NIM evaluation](Documentation/NeMo-NIM-evaluation.md) selects one
+offline ASR NIM using that existing adapter, recommends an Ohio EC2 test host,
+and defines audio-file verification before telephony. Deployment remains gated
+on supported hardware and NVIDIA entitlement/access; no real NIM smoke or
+comparative benchmark has run.
 
 The optional TensorRT Piper pilot is also **no-go for the demo**: real conversion
 is blocked by a dynamic model operator. Cache guards, existing-Piper fallback,

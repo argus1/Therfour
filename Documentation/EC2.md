@@ -7,6 +7,12 @@ This document evaluates readiness for running Therfour benchmark workflows (with
 
 Evaluation date: **2026-05-03**
 
+> Scope note (2026-11-30): G4 readiness here applies to the existing F5 / Whisper
+> benchmark stack, **not NVIDIA Speech NIM**. T4 is compute capability 7.5 and
+> fails current ASR NIM's >=8.0 gate. For issue #13's us-east-2 G6 recommendation,
+> observed account quotas/prices, entitlement gates, and pre-telephony audio
+> verification, see [NeMo / NIM evaluation](NeMo-NIM-evaluation.md).
+
 ## Scope and assumptions
 
 - "End-to-end benchmark" in this context means running the repository benchmark harnesses locally on the instance, including the current CUDA-enabled TTS comparison flow in `benchmarks/tts_comparison_benchmark.py`.
