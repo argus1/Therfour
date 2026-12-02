@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import contextlib
+import hmac
 import json
 import logging
 import re
@@ -13,6 +16,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 from fastapi.responses import Response
+from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import settings
 from app.models.Call_SImulation_Agent import (
@@ -31,7 +35,11 @@ from app.models.schemas import (
     TransferHarnessResponse,
 )
 from app.services import call_flow_phrases
-from app.services.telephony_asterisk import build_asterisk_dialplan_stub
+from app.services import telephony_security as security
+from app.services.telephony_asterisk import (
+    AsteriskExternalMediaTransport, AsteriskProtocolError, build_asterisk_dialplan,
+)
+from app.services.asterisk_session import AsteriskCallSession
 from app.services.telephony import (
     CallSession,
     build_transfer_twiml,
@@ -92,6 +100,14 @@ async def inbound_call(request: Request) -> Response:
     Returns TwiML that greets the caller and connects a Media Stream so that
     audio can be processed in real time by the voice-agent pipeline.
     """
+    if settings.telephony_sandbox_enabled:
+        form = await security.authenticated_form(request)
+        grant = security.admission.admit(form)
+        return Response(
+            content=security.stream_twiml(grant, settings.telephony_test_opener),
+            media_type="application/xml",
+        )
+
     host = request.headers.get("host") or settings.public_host
     scheme = "wss" if request.url.scheme == "https" else "ws"
     stream_url = f"{scheme}://{host}/calls/stream"
@@ -120,6 +136,14 @@ async def transfer_completed(request: Request) -> Response:
     via Twilio Media Streams – the bridge is direct between the caller and PSAP.
     This endpoint handles the post-operator-hangup re-engagement only.
     """
+    if settings.telephony_sandbox_enabled:
+        form = await security.authenticated_form(request)
+        grant = security.admission.admit(form, callback=True)
+        return Response(
+            content=security.stream_twiml(grant, settings.telephony_test_opener),
+            media_type="application/xml",
+        )
+
     if (
         get_transfer_post_call_reopen_mode() == "off"
         and get_custom_transfer_post_call_reopen_mode() == "off"
@@ -156,6 +180,10 @@ async def media_stream(websocket: WebSocket) -> None:
     Each connected call gets its own :class:`~app.services.telephony.CallSession`
     which orchestrates the full STT → LLM → TTS pipeline.
     """
+    if settings.telephony_sandbox_enabled:
+        await _sandbox_media_stream(websocket)
+        return
+
     await websocket.accept()
     logger.info("New media-stream connection accepted")
     session = CallSession(websocket)
@@ -167,28 +195,93 @@ async def media_stream(websocket: WebSocket) -> None:
         logger.info("Media-stream connection closed")
 
 
-@router.get("/calls/asterisk/dialplan-stub")
-async def asterisk_dialplan_stub(request: Request) -> Response:
-    """Return an Asterisk/FreePBX dial-plan starter template.
+async def _sandbox_media_stream(websocket: WebSocket) -> None:
+    grant = None
+    session = None
+    try:
+        # Reject the upgrade itself before accept/session/model allocation.
+        security.verify_signature(websocket)
+        await websocket.accept()
+        grant, start = await asyncio.wait_for(
+            security.admit_stream(websocket), settings.telephony_start_timeout_s,
+        )
+        remaining = grant.deadline - security.time.monotonic()
+        if remaining <= 0:
+            security.deny()
+        async with asyncio.timeout(remaining):
+            session = CallSession(security.BoundedStream(websocket, grant, start))
+            await session.handle()
+    except (HTTPException, TimeoutError, WebSocketDisconnect):
+        pass
+    except Exception:
+        # No exception text/trace: provider payloads or credentials may be present.
+        logger.error("Sandbox media session failed")
+    finally:
+        if session is not None:
+            await session.aclose()
+        if grant is not None:
+            security.admission.detach(grant)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1008)
 
-    This endpoint returns a non-production stub intended to accelerate
-    environment-specific ARI ExternalMedia setup.
-    """
-    host = request.headers.get("host") or settings.public_host
-    stub = build_asterisk_dialplan_stub(ws_host=host)
-    return Response(content=stub, media_type="text/plain")
+
+def _asterisk_authorized(headers) -> bool:
+    password = settings.asterisk_media_password.get_secret_value()
+    if not settings.asterisk_enabled or len(password) < 32:
+        return False
+    expected = "Basic " + base64.b64encode(
+        f"{settings.asterisk_media_username}:{password}".encode()
+    ).decode()
+    return hmac.compare_digest(headers.get("authorization", "").encode(), expected.encode())
+
+
+@router.get("/calls/asterisk/dialplan")
+@router.get("/calls/asterisk/dialplan-stub", include_in_schema=False)
+async def asterisk_dialplan(request: Request) -> Response:
+    """Authenticated Stasis configuration template; no request-Host reflection."""
+    if not _asterisk_authorized(request.headers):
+        raise HTTPException(status_code=403, detail="Asterisk disabled or unauthorized")
+    template = build_asterisk_dialplan(ws_host=settings.public_host, app_name=settings.asterisk_ari_app)
+    return Response(content=template, media_type="text/plain")
 
 
 @router.websocket("/calls/asterisk/stream")
-async def asterisk_media_stream_stub(websocket: WebSocket) -> None:
-    """Asterisk ExternalMedia WebSocket stub.
-
-    Production ARI integration should consume/send raw binary frames here.
-    This stub accepts and closes so deployments can validate routing and TLS.
-    """
-    await websocket.accept()
-    logger.info("Asterisk media-stream stub connection accepted")
-    await websocket.close(code=1000)
+async def asterisk_media_stream(websocket: WebSocket) -> None:
+    """Native chan_websocket media, authenticated and bound to an ARI-owned call."""
+    controller = getattr(websocket.app.state, "asterisk", None)
+    if not _asterisk_authorized(websocket.headers) or controller is None or not controller.connected:
+        await websocket.close(code=1008)
+        return
+    offered = websocket.scope.get("subprotocols", [])
+    if offered and "media" not in offered:
+        await websocket.close(code=1008)
+        return
+    await websocket.accept(subprotocol="media" if "media" in offered else None)
+    transport = AsteriskExternalMediaTransport(
+        websocket, max_frame_bytes=settings.asterisk_max_frame_bytes,
+        flow_timeout_s=settings.asterisk_flow_timeout_s,
+    )
+    call = None
+    try:
+        await asyncio.wait_for(transport.start(), settings.asterisk_media_timeout_s)
+        call = controller.claim(transport.channel_id, websocket)
+        if call is None:
+            raise AsteriskProtocolError("Unknown or already attached ARI media channel")
+        await asyncio.wait_for(call.ready.wait(), settings.asterisk_media_timeout_s)
+        await AsteriskCallSession(transport, controller, call.context).handle()
+    except (AsteriskProtocolError, TimeoutError):
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1008)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        logger.error("Asterisk media session failed")
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)
+    finally:
+        transport.close()
+        if call is not None:
+            await controller.finish(call.context)
 
 
 @router.post("/calls/transfer/harness", response_model=TransferHarnessResponse)
@@ -199,6 +292,9 @@ async def transfer_harness(payload: TransferHarnessRequest) -> TransferHarnessRe
     Set ``execute_live_update=true`` with a valid ``call_sid`` to perform a
     real Twilio call update.
     """
+    if settings.telephony_sandbox_enabled:
+        # Never let debug or a payload turn the private harness into public control.
+        raise HTTPException(status_code=403, detail="Transfer harness is disabled in sandbox mode")
     if not settings.transfer_harness_enabled and not settings.debug:
         raise HTTPException(status_code=403, detail="Transfer harness is disabled")
 

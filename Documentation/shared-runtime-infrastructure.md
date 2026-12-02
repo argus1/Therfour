@@ -1,0 +1,270 @@
+# Issue #16: source-only shared-runtime infrastructure
+
+Status: **local artifacts only; not deployed or lifecycle-certified**. No AWS or
+GitHub mutation, instance start, model download, license acceptance, commit or push
+is part of this work. Existing application/configuration/Compose changes are not
+owned by this implementation.
+
+Read together with the [ADR](ADR-shared-runtime.md),
+[topology](shared-runtime-topology.md), and the actual
+[NIM EC2 runtime record](EC2-NIM-runtime.md). This document does not supersede
+their pending owner approvals or claim that all of #16 is complete.
+
+## First resolve the existing-host and budget conflict
+
+The recorded existing **g6e.2xlarge `i-0644c26b23cb08d2a` in us-east-2 is STOPPED**,
+with **300 GiB encrypted gp3** retained. This is a paid optional NIM evaluation
+host, not the original T4 baseline. Nothing here queries its live state, starts,
+imports, resizes, terminates or modifies it. The source record's final state is
+not a new live AWS observation. Its four-hour transient in-host timer is not a
+durable external two-hour watchdog or a monthly ledger.
+
+| Profile | Compute at 20 hours | Persistent storage planning assumption | Consequence |
+| --- | ---: | ---: | --- |
+| Original g4dn.xlarge / 100 GiB total | $10.52 at recorded $0.526/h | $8/month at assumed $0.08/GiB-month | Separate $50/month, 20-hour baseline |
+| Optional g6e.2xlarge / existing 300 GiB | $44.84 at recorded $2.24208/h | $24/month at the same assumption | About $68.84 before other costs: exceeds $50 |
+
+Rates are historical evidence/planning assumptions, not a current quote. EBS
+continues billing while stopped; snapshots, retained replacement volumes,
+endpoints, egress, telephony and taxes consume additional budget. Keeping 300 GiB
+and adding the 100 GiB baseline would mean 400 GiB/$32 storage alone. Neither
+stopping compute nor deleting this stack makes retained disks free. The template
+does not allocate an Elastic IP or any public IPv4; the ADR's address allowance
+does not authorize an address here.
+
+**Required consolidated owner decision**, recorded outside secrets:
+
+1. Select **reuse-existing** (preferred to a duplicate) and explicitly revise
+   budget/storage/hours and model-rights gates, or approve **replace-after-retirement**
+   with evidence/cache export and a separate authorized retirement plan.
+2. Record region, AMI publisher/build/hash review, sizing, deployment and service
+   roles, operational owner, external two-hour stop/controller and 20-hour monthly
+   accounting evidence, and a costed retention/cleanup decision.
+3. Use a reviewed least-privilege assumed role, **never root or an IAM user**.
+
+The workflow recognizes reuse only to stop with instructions: it has **no
+import/restart/reconcile implementation**. There is no `allow-duplicate` switch.
+Creation scans all enabled regions and blocks on any existing G/P/VT/DL/Inf/Trn
+accelerator instance, including **stopped, stopping and shutting-down** hosts.
+Thus the recorded NIM host must block creation if it remains present. This
+deliberately conservative policy also blocks unrelated accelerator hosts; review
+consolidation rather than weakening it. It cannot discover resources in another
+account or replace account-wide policy enforcement.
+
+## Template coverage and prerequisites
+
+[CloudFormation](../infra/shared-runtime.yaml) creates exactly one x86 GPU EC2
+host, security group, instance role/profile, and attached model cache. It reuses
+explicit **VpcId/SubnetId/AZ**; it creates no VPC, NAT, ALB, Internet gateway,
+endpoint, DNS record, proxy, public database or second inference worker.
+
+- Default type **g4dn.xlarge**; optional **g6e.2xlarge** requires its own owner
+  cost/capacity approval. No autoscaling/Spot/size fallback.
+- Pinned explicit AMI, expected Docker version and exact APT package version;
+  no automatic latest-image or package-version lookup. Confirm the AMI's minimum
+  root snapshot size before selecting disk sizes. Default storage is **40 GiB
+  deletable root + 60 GiB retained cache = 100 GiB**, not 100 GiB plus a root disk.
+- IMDSv2 mandatory, metadata hop limit one, encrypted gp3 root with explicit
+  **DeleteOnTermination=true**; OS shutdown stops the host.
+- No SSH key, **zero ingress including 443**, no public IP. App/Ollama/inference
+  must stay on the private bridge/loopback; no workload is launched here.
+- HTTPS-only security-group egress is **not hostname filtering**. VPC resolver
+  DNS rules are not enforceable by security groups; resolve DNS/time and egress
+  policy in the network review. Current APT sources must work over the approved
+  network (for example reviewed HTTPS repositories/private mirrors).
+- Existing private SSM/ssmmessages connectivity with private DNS and endpoint
+  security-group ingress from this host, plus separately approved bootstrap
+  package reachability, are prerequisites. Endpoints/egress have costs. A private
+  subnet without endpoints or a reviewed existing egress path **will not bootstrap**.
+  The workflow checks subnet VPC/AZ and disabled automatic public addresses, not
+  route tables, DNS, endpoint policies or destination hostname enforcement.
+- Minimal modern SSM agent/channel permissions plus **GetParameter for exactly
+  PREFIX/runtime-env**; no GetParametersByPath, S3, EC2 writes or model registry
+  access. Use a current SSM agent with ssmmessages support (3.3.40.0 or later).
+  Four message-channel APIs and UpdateInstanceInformation require `Resource:*`;
+  this is not a wildcard administrative grant. Operator StartSession permissions
+  must separately target the chosen host and approved SSM documents.
+- Optional customer-managed Parameter Store KMS key: decrypt only that ARN,
+  through regional SSM and with the exact parameter encryption context. Otherwise
+  use the regional SSM managed key and its reviewed key policy. The template does
+  not create a key, parameter or secret value. Cache/root use account EBS defaults
+  with explicit encryption.
+
+### Bootstrap and protected configuration
+
+User-data targets a **new Ubuntu 24.04 x86_64 GPU AMI** with functioning driver,
+NVIDIA Container Toolkit/runtime, AWS CLI v2, Python 3, filesystem tools and an
+active modern SSM agent. It checks these rather than unpinning/replacing the
+NVIDIA driver, toolkit or CUDA libraries. It installs the **exact** supplied
+Ubuntu docker.io package only when Docker is absent, verifies the server version
+and NVIDIA runtime registration, and otherwise fails visibly. Existing daemon
+configuration is not rewritten or restarted. AMI compatibility, registry/repo
+availability and actual GPU container access remain unverified until separately
+authorized provisioning; a version check is not a model smoke test.
+
+It creates separate non-login **therfour-runtime** and **therfour-bench** users
+with private work/cache directories. Neither joins the root-equivalent Docker
+group. A later reviewed launcher must set application/benchmark UID/resource
+limits and enforce exclusive windows; these users alone do not sandbox jobs.
+
+Model cache attaches as a separate encrypted gp3 volume, waits a bounded time
+for its EBS device, formats only a blank/signature-free disk, checks ext4 and
+mounts by UUID under `/srv/therfour-models` with nodev/nosuid/noexec. There are no
+automatic model downloads, source clones, NGC pulls, license acceptance or
+application starts. Persist only approved model/corpus data there; keep live
+audio/transcripts off disk.
+
+The root-only `therfour-fetch-config` helper is **installed but not invoked**.
+After authorization, it reads the one SecureString into memory and atomically
+replaces a root-owned mode-0600 protected dotenv under a mode-0700 directory on
+the encrypted root volume. It rejects a plaintext String, suppresses AWS output
+and exception details, and does not put values in command arguments, user-data,
+template parameters or stdout. The caller must not enable AWS debug/wire logging,
+shell tracing or content/session capture. Host root/SSM administrative sessions
+can still read the file; this is not a defense against compromised host root.
+Local host root for protected writes is distinct from the **forbidden AWS root
+account deployment identity**. Do not source untrusted dotenv as shell code or
+log rendered Compose configuration. No runtime service receives it automatically;
+configuration schema, credential rotation and reviewed launcher integration are
+remaining work. The synthetic sandbox overlay deliberately blanks provider keys.
+
+### Dependency and workload boundary
+
+The actual [Dockerfile](../Dockerfile) pins torch/torchaudio 2.5.1 CPU in its
+base, with [CUDA user-space pins](../requirements-cuda.txt) in its GPU stage;
+that does not replace the host driver. [Application requirements](../requirements.txt)
+are not a complete locked deployment manifest.
+[Benchmark extras](../requirements-bench.txt) include application requirements
+and F5/Piper; [optional CUDA F5 pins](../requirements-f5-cuda.txt) require their
+separately matched cu124 torch pair. Run them in a reviewed isolated benchmark
+image/venv, not by upgrading the running application or host CUDA stack.
+
+[Base Compose](../docker-compose.yml) uses latest Ollama and public port mappings;
+it must not be launched unchanged as this private runtime. The
+[GPU overlay](../docker-compose.gpu.yml) opts into devices, and the
+[sandbox overlay](../docker-compose.sandbox.yml), applied last with Compose
+2.24.4+, removes public model access and bounds CPU/RAM/PIDs/logs. None of those
+files is changed here. A later manifest must pin images/artifact hashes/licenses,
+explicitly map the retained cache into all relevant bind/named volumes, and
+validate a small Whisper/approximately-3B/Piper set on the chosen host. The default
+35B GGUF is not T4-certified. Cache directories here do not automatically relocate
+Docker's existing named volumes. Do not infer simultaneous NIM residency or real
+inference from prior synthetic client tests.
+
+## One-command workflow (not executed against AWS)
+
+Run the [shell workflow](../scripts/shared_runtime_infra.sh) with Bash; execute
+permission is not required. Local prerequisites: Bash, jq, AWS CLI v2 for
+cloud actions and cfn-lint on PATH for validation/plan/create. Local validation
+does not use AWS credentials or call `validate-template` remotely. Install a
+pinned cfn-lint in a development environment, not into application dependencies.
+
+Actions: `bash scripts/shared_runtime_infra.sh validate`, or the same command
+with `plan OWNER_REVIEW_JSON`, `create OWNER_REVIEW_JSON`, or
+`delete OWNER_REVIEW_JSON`. These are operator documentation, not authorization
+to run create/delete now. `plan` is a read-only preflight, **not** a CloudFormation
+change set, cost estimate, drift detection or deployment preview. No change set
+is created as a side effect. There is no update action.
+
+The non-secret local JSON object must contain:
+
+| Key | Required value |
+| --- | --- |
+| region | us-east-2, explicitly approved; CLI defaults are ignored |
+| stack_name | Unique approved stack name |
+| deployment_role_arn | Exact reviewed IAM role ARN; caller must already assume it |
+| cloudformation_role_arn | Pre-existing reviewed service role ARN in the same account |
+| owner_decision | reuse-existing or replace-after-retirement |
+| parameters | Object of CloudFormation parameter names to **string** values |
+| create_confirmation / delete_confirmation | Exact stack name for the respective explicit write |
+
+Parameters required for plan/create: **ApprovedRegion**, **ConsolidatedOwnerDecision**
+(replace-after-retirement for a new stack), **OwnerApprovalReference**,
+**BudgetRetentionApprovalReference**, **ExternalControlsEvidence**,
+**NetworkApprovalReference**, **VpcId**, **SubnetId**, **SubnetAvailabilityZone**,
+**AmiId**, **DockerPackageVersion**, **ExpectedDockerVersion**, **SecureParameterPrefix**.
+The four approval/evidence references must be at least eight characters.
+Optional parameters use template defaults: **InstanceType**, **RootDeviceName**,
+**RootVolumeGiB**, **CacheVolumeGiB**, **ParameterKmsKeyArn**. Unknown keys are
+rejected. References use simple non-secret identifiers/paths, not free-form
+credentials or account records; do not check a real account/root ID or review
+configuration into Git. Tests use synthetic IDs only.
+
+The workflow rejects root/users/other roles, checks the exact role path, requires
+the approved region, inventories all enabled regions with pagination left on,
+rejects malformed/unreadable inventory, verifies subnet VPC/AZ/public-IP policy
+and AMI x86_64/HVM/EBS/root-device identity, then repeats the accelerator scan
+immediately before create. Capacity, AMI provenance and actual least privilege
+cannot be proven by these checks. Review the referenced role policies, not just
+their names. There is still a scan/create race: **external exclusive provisioning
+and IAM/SCP restrictions are required**, not implemented by a local script.
+
+The deployer needs read-only STS identity, IAM GetRole for that exact role,
+EC2 region/instance/subnet/image inventory (all enabled regions), targeted
+CloudFormation create/describe/delete/wait permissions and **iam:PassRole only
+for the approved CloudFormation service role with PassedToService=cloudformation.amazonaws.com**.
+No broad administrator policy, self-escalation, direct RunInstances/StartInstances
+or IAM mutation belongs on the deployer. A separately managed, least-privilege
+CloudFormation service role must restrict EC2/IAM/profile/volume/SG actions to the
+reviewed stack, pinned AMI, allowed types, region/tags and instance role; bound
+role creation/policies and PassRole to EC2 explicitly. Review permissions
+boundaries/SCPs and deny bypassing the external start/provisioning controller.
+This template does not manufacture its own deployment authority.
+
+Creation waits for stack completion, but has **no cfn-signal/CreationPolicy**:
+CloudFormation success does not prove bootstrap completion, SSM online, cache
+mount, secret injection or inference readiness. Investigate cloud-init privately
+and confirm the local bootstrap marker plus actual health before any workload.
+Failed creation uses rollback deletion; a created retained cache may still remain
+paid even after rollback. Never retry by silently creating another host/cache.
+
+Deletion requires explicit stack-name confirmation, the exact reviewed service
+role, and source/owner-approval tags on the named stack. It does not import,
+delete or stop the existing NIM instance. Root disk data is intentionally deleted;
+**ModelCache remains paid**. Export approved evidence first; record its volume ID,
+size, owner, expiry and separate approved final-delete decision. No automatic
+snapshots or unbounded retention. Reattaching/importing a retained cache on a
+replacement is a separate reviewed procedure, **not built into this new-stack
+workflow**; recreating this template allocates another paid cache. Do not use
+routine `down -v` or assume cache retention covers root results/configuration.
+
+## Local test evidence and acceptance still unchecked
+
+[Tests](../tests/test_shared_runtime_infra.py) parse template semantics and run
+the actual Bash workflow against an allowlisted fake AWS executable. They test
+root/role/region and missing approvals, stopped/active GPU hosts across regions,
+unreadable/malformed inventory, invalid subnet/architecture, repeat-scan races,
+read-only plans, explicit create/delete confirmation/ownership and retained-cache
+deletion behavior. Extracted secret-helper tests exercise mode 0600, atomic
+replacement, error suppression and preserving the previous file on failure.
+They do **not** execute user-data, contact AWS or start containers/models.
+
+Recorded local run: cfn-lint 1.43.1, Bash syntax validation and **45 CPU-safe
+tests passed** (one pre-existing audioop deprecation warning). The linter was
+installed only into the configured local development venv. No cloud validation
+or provisioning/teardown result is claimed.
+
+Unchecked issue #16/#17 acceptance gates:
+
+- [ ] Owner consolidated reuse/retirement decision, revised budget/retention,
+  approved region and actual least-privilege deployment/service identities.
+- [ ] ADR review/merge; clean non-root provisioning, SSM/bootstrap/mount evidence,
+  and authorized teardown with retained paid resources inventoried.
+- [ ] Actual external **two-hour** stop watchdog surviving host failure/restarts,
+  **20-hour monthly running-time ledger**, fail-closed starts and bypass denial.
+  No timer, scheduler, billing hard cap or ledger is implemented here.
+- [ ] Host-wide call/benchmark exclusion integrated and validated on the host,
+  readiness/drain/reopen and caller-disconnect semantics. This IaC does not
+  implement or certify any concurrent application work on those controls.
+- [ ] Reviewed DNS/time/egress/endpoints and TLS origin/domain. There is deliberately
+  no 443 exposure parameter. Future ingress needs a reviewed CIDR policy **and**
+  TLS-origin approval, authenticated restricted routes and a new reviewed change;
+  no invented fixed Twilio media CIDRs or generic all-route proxy.
+- [ ] Model/license and data-use approval, immutable artifact manifests, isolated
+  benchmark environment, disk/VRAM fit and observed device/fallback evidence.
+- [ ] Real secret rotation/launcher integration, safe telephony/live synthetic
+  calls, interruption/transfer/failure tests; synthetic tests are not live evidence.
+- [ ] $25/$40/$50 alerts, CPU/RAM/disk/network/call/GPU monitoring, disk 80% warning
+  and 90% admission stop, seven-day log export retention, 30-day/1-GiB report
+  cleanup and explicit volume/snapshot/address cleanup. These remain policies,
+  not lifecycle controls implemented by this stack.

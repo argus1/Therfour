@@ -1,0 +1,301 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Source-only shared GPU baseline. Reuses reviewed private networking; no public
+  ingress, model downloads, application startup or lifecycle controller.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  ConsolidatedOwnerDecision:
+    Type: String
+    AllowedValues: [replace-after-retirement]
+    Description: Existing hosts must be reconciled/retired separately before creation.
+  OwnerApprovalReference:
+    Type: String
+    MinLength: 8
+    Description: Non-secret review reference approving region, AMI, consolidation and IAM.
+  BudgetRetentionApprovalReference:
+    Type: String
+    MinLength: 8
+    Description: Approval of revised total spend and paid retained cache after deletion.
+  ExternalControlsEvidence:
+    Type: String
+    MinLength: 8
+    Description: Reviewed external stop/ledger and exclusive provisioning control evidence; not built here.
+  NetworkApprovalReference:
+    Type: String
+    MinLength: 8
+    Description: Reviewed private subnet, SSM endpoints, DNS and bootstrap egress evidence.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+  SubnetAvailabilityZone:
+    Type: AWS::EC2::AvailabilityZone::Name
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Pinned reviewed Ubuntu 24.04 x86_64 GPU AMI; no latest-image resolution.
+  RootDeviceName:
+    Type: String
+    Default: /dev/sda1
+    AllowedValues: [/dev/sda1, /dev/xvda]
+  InstanceType:
+    Type: String
+    Default: g4dn.xlarge
+    AllowedValues: [g4dn.xlarge, g6e.2xlarge]
+    Description: g6e is a separately approved cost/capacity choice, not the baseline.
+  RootVolumeGiB:
+    Type: Number
+    Default: 40
+    MinValue: 40
+    MaxValue: 300
+  CacheVolumeGiB:
+    Type: Number
+    Default: 60
+    MinValue: 60
+    MaxValue: 1000
+  SecureParameterPrefix:
+    Type: String
+    AllowedPattern: '/therfour/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*'
+    Description: Only the SecureString named PREFIX/runtime-env can be read.
+  ParameterKmsKeyArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:kms:us-east-2:[0-9]{12}:key/[a-f0-9-]+$'
+  DockerPackageVersion:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9.+:~_-]+'
+    Description: Exact reviewed Ubuntu docker.io version, required even if Docker exists in AMI.
+  ExpectedDockerVersion:
+    Type: String
+    AllowedPattern: '[0-9]+\.[0-9]+\.[0-9]+'
+    Description: Exact server version expected from selected AMI or pinned package.
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in explicitly approved Ohio region.
+Conditions:
+  CustomParameterKey: {Fn::Not: [{Fn::Equals: [{Ref: ParameterKmsKeyArn}, '']}]}
+Resources:
+  RuntimeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Private shared inference host; no inbound rules, including SSH or 443
+      VpcId: {Ref: VpcId}
+      SecurityGroupIngress: []
+      # Port-only HTTPS is NOT hostname filtering. Reviewed existing endpoints or
+      # managed egress are prerequisites; this template creates no NAT or proxy.
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: Reviewed SSM and HTTPS bootstrap egress; not a domain allowlist
+      Tags:
+        - Key: therfour:purpose
+          Value: shared-runtime
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SsmCoreAndExactConfiguration
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # These agent/channel APIs do not support resource-level scoping.
+              # No S3, Session Manager logging, model registry or EC2 write grant.
+              - Effect: Allow
+                Action: ssm:UpdateInstanceInformation
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecureParameterPrefix}/runtime-env
+              - Fn::If:
+                  - CustomParameterKey
+                  - Effect: Allow
+                    Action: kms:Decrypt
+                    Resource: {Ref: ParameterKmsKeyArn}
+                    Condition:
+                      StringEquals:
+                        kms:ViaService:
+                          Fn::Sub: ssm.${AWS::Region}.amazonaws.com
+                        kms:EncryptionContext:PARAMETER_ARN:
+                          Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecureParameterPrefix}/runtime-env
+                  - {Ref: 'AWS::NoValue'}
+  RuntimeProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [{Ref: RuntimeRole}]
+  ModelCache:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AvailabilityZone: {Ref: SubnetAvailabilityZone}
+      Encrypted: true
+      Size: {Ref: CacheVolumeGiB}
+      VolumeType: gp3
+      Tags:
+        - Key: therfour:purpose
+          Value: retained-model-cache
+        - Key: therfour:approval
+          Value: {Ref: BudgetRetentionApprovalReference}
+  RuntimeHost:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: {Ref: AmiId}
+      InstanceType: {Ref: InstanceType}
+      IamInstanceProfile: {Ref: RuntimeProfile}
+      InstanceInitiatedShutdownBehavior: stop
+      Monitoring: false
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+        HttpPutResponseHopLimit: 1
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: false
+          SubnetId: {Ref: SubnetId}
+          GroupSet: [{Ref: RuntimeSecurityGroup}]
+      BlockDeviceMappings:
+        - DeviceName: {Ref: RootDeviceName}
+          Ebs:
+            VolumeType: gp3
+            VolumeSize: {Ref: RootVolumeGiB}
+            Encrypted: true
+            DeleteOnTermination: true
+      Tags:
+        - Key: therfour:purpose
+          Value: shared-runtime
+        - Key: therfour:approval
+          Value: {Ref: OwnerApprovalReference}
+        - Key: therfour:decision
+          Value: {Ref: ConsolidatedOwnerDecision}
+        - Key: therfour:external-controls
+          Value: {Ref: ExternalControlsEvidence}
+        - Key: therfour:network-review
+          Value: {Ref: NetworkApprovalReference}
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            set +x
+            umask 077
+            # New host only. No driver/toolkit upgrade, models, licenses or workloads.
+            test "$(uname -m)" = x86_64
+            . /etc/os-release
+            test "$ID:$VERSION_ID" = ubuntu:24.04
+            for tool in nvidia-smi nvidia-ctk aws python3 systemctl lsblk wipefs; do
+              command -v "$tool" >/dev/null
+            done
+            nvidia-smi >/dev/null
+            if ! command -v docker >/dev/null; then
+              # Uses only the reviewed AMI's existing APT sources/egress. No curl|sh.
+              apt-get update
+              apt-get install -y --no-install-recommends docker.io='${DockerPackageVersion}'
+            fi
+            test "$(docker version --format '{{.Server.Version}}')" = '${ExpectedDockerVersion}'
+            docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'
+            if ! systemctl is-active --quiet amazon-ssm-agent.service; then
+              systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service
+            fi
+            # Separate, non-login OS identities; neither joins the root-equivalent docker group.
+            useradd --system --user-group --create-home --shell /usr/sbin/nologin therfour-runtime
+            useradd --system --user-group --create-home --shell /usr/sbin/nologin therfour-bench
+            install -d -m 0750 -o therfour-runtime -g therfour-runtime /opt/therfour/work
+            install -d -m 0750 -o therfour-bench -g therfour-bench /opt/therfour/benchmarks
+            install -d -m 0700 /etc/therfour
+            # Attachment is asynchronous. Never use instance-store scratch as model cache.
+            volume='${ModelCache}'
+            serial=$(printf '%s' "$volume" | tr -d '-')
+            device=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$serial
+            for attempt in $(seq 1 120); do
+              if test -b "$device"; then break; fi
+              if test -b /dev/xvdf; then device=/dev/xvdf; break; fi
+              sleep 2
+            done
+            test -b "$device"
+            fs=$(lsblk -dnro FSTYPE "$device")
+            if test -z "$fs"; then
+              test -z "$(wipefs --noheadings --output TYPE "$device")"
+              mkfs.ext4 -L therfour-models "$device"
+            else
+              test "$fs" = ext4
+            fi
+            install -d -m 0755 /srv/therfour-models
+            uuid=$(blkid -s UUID -o value "$device")
+            printf 'UUID=%s /srv/therfour-models ext4 defaults,nodev,nosuid,noexec 0 2\n' "$uuid" >> /etc/fstab
+            mount /srv/therfour-models
+            install -d -m 0750 -o therfour-runtime -g therfour-runtime /srv/therfour-models/runtime
+            install -d -m 0750 -o therfour-bench -g therfour-bench /srv/therfour-models/benchmarks
+            # Manual authorized injection only: not executed in cloud-init or a logged SSM command.
+            # Fetch one SecureString to a root-only atomic dotenv, with no value in argv/stdout/logs.
+            cat > /usr/local/sbin/therfour-fetch-config <<'PY'
+            #!/usr/bin/python3
+            import json
+            import os
+            import subprocess
+            import tempfile
+            import sys
+            if os.geteuid() != 0:
+                sys.exit('root on the host is required for protected configuration')
+            path = None
+            try:
+                result = subprocess.run(
+                    ['aws', 'ssm', 'get-parameter', '--region', '${AWS::Region}',
+                     '--name', '${SecureParameterPrefix}/runtime-env', '--with-decryption',
+                     '--output', 'json', '--no-cli-pager'],
+                    capture_output=True, check=True, timeout=30)
+                parameter = json.loads(result.stdout)['Parameter']
+                if parameter['Type'] != 'SecureString':
+                    raise ValueError('SecureString required')
+                value = parameter['Value']
+                if not isinstance(value, str) or not value or '\x00' in value:
+                    raise ValueError('invalid configuration')
+                fd, path = tempfile.mkstemp(prefix='.runtime-', dir='/etc/therfour')
+                with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                    os.fchmod(output.fileno(), 0o600)
+                    output.write(value)
+                    output.flush()
+                    os.fsync(output.fileno())
+                os.replace(path, '/etc/therfour/runtime.env')
+            except Exception:
+                if path is not None and os.path.exists(path):
+                    os.unlink(path)
+                sys.exit('protected configuration injection failed; values suppressed')
+            PY
+            chmod 0700 /usr/local/sbin/therfour-fetch-config
+            # Local evidence only, not cfn-signal, a watchdog or inference readiness.
+            install -d -m 0755 /var/lib/therfour
+            touch /var/lib/therfour/bootstrap-complete
+  CacheAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      Device: /dev/sdf
+      InstanceId: {Ref: RuntimeHost}
+      VolumeId: {Ref: ModelCache}
+Outputs:
+  InstanceId:
+    Value: {Ref: RuntimeHost}
+  RetainedCacheVolumeId:
+    Value: {Ref: ModelCache}
+  PrivateAddress:
+    Value: {Fn::GetAtt: [RuntimeHost, PrivateIp]}
+                 

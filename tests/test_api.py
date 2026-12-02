@@ -75,11 +75,10 @@ def test_inbound_call_uses_randomized_opener(client: TestClient, monkeypatch) ->
     assert "Custom opener test line." in resp.text
 
 
-def test_asterisk_dialplan_stub_returns_template(client: TestClient) -> None:
+def test_asterisk_dialplan_disabled_by_default(client: TestClient, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "asterisk_enabled", False)
     resp = client.get("/calls/asterisk/dialplan-stub")
-    assert resp.status_code == 200
-    assert "ExternalMedia(" in resp.text
-    assert "/calls/asterisk/stream" in resp.text
+    assert resp.status_code == 403
 
 
 def test_canonical_turn_requires_failed_reason() -> None:

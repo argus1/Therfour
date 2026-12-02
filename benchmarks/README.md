@@ -1,6 +1,40 @@
 # STT Benchmark Harness
 
+For the optional TensorRT Piper pilot, strict conversion/cache/fallback checks,
+synthetic latency/memory evidence and the current `/Range` conversion blocker,
+see [TensorRT pilot](../Documentation/TensorRT-pilot.md). No working engine,
+optimized quality result or acceleration is claimed; default dependencies stay unchanged.
+
+For the optional Riva ASR/TTS evaluation, hardware/licensing blockers, test
+evidence and outstanding multilingual quality/latency measurements, see
+[Riva evaluation](../Documentation/Riva-evaluation.md). No real Riva inference
+results are available; loopback contract tests are not quality benchmarks.
+
+For private live GPU utilization/VRAM/temperature, aggregate call/STT/LLM/TTS
+correlation, a terminal viewer, and an off/on call-latency check, see
+[GPU showcase telemetry](../Documentation/GPU-telemetry.md). Baseline/viewer modes
+need no Python GPU packages or DCGM; all runtime captures are opt-in and bounded.
+
+For a single stage-separated STT/LLM/TTS CPU versus NVIDIA run, cold/warm
+latency, first-response timing, concurrency, GPU telemetry, and JSON/CSV/Markdown
+demo artifacts, see [Inference benchmarks](../Documentation/Inference-benchmarks.md).
+The local AIPerf-equivalent harness uses cached Whisper, Ollama, and F5 models;
+it requires a dedicated Ollama server because it unloads the selected model.
+
+For the Ollama CPU/partial-GPU/full-GPU comparison, synthetic support-turn
+workload, JSON/Markdown evidence, latency budgets, and NVIDIA/CPU recovery
+instructions, see [Ollama NVIDIA benchmarks](../Documentation/Ollama-NVIDIA.md).
+The offload matrix unloads its selected model; run it on a non-call-serving
+instance. Existing concurrency-only invocations remain supported.
+
 This folder contains a reproducible benchmark harness to compare Whisper model tiers for Therfour.
+
+For strict CPU/CUDA placement, model-load time, bilingual short/long audio,
+full-generator latency/RTF, and process GPU memory, use
+[whisper_device_benchmark.py](whisper_device_benchmark.py). It requires local
+audio and already-cached models, never silently falls back, and writes JSON
+and Markdown. See [the issue #6 validation record](../Documentation/Whisper-NVIDIA.md)
+for the measured `base`/`small` matrix, reproduction, and fallback checks.
 
 Primary comparison target:
 
@@ -141,7 +175,14 @@ Then run the TTS comparison benchmark:
 BENCHMARK_RUNS=1 python benchmarks/tts_comparison_benchmark.py
 ```
 
-The raw benchmark JSON includes `cuda_compatibility` and `f5_cuda_local/*` summary keys.
+The raw benchmark JSON includes `config.cuda_compatibility`, `f5_cuda_local/*`
+summary keys and explicit `cold`, `warmup`, and `warm` result phases. CUDA uses
+the application implementation with a fixed seed and a separate reference WAV.
+Independent backend WAVs are listening inputs, not computed human MOS scores.
+The combined WAV prefers successful CUDA audio over MLX/HTTP. Configure
+`TTS_RESULTS_DIR` for independent repeat runs and `PIPER_MODEL_PATH` to select an
+installed voice. See
+[the F5 CUDA deployment and validation record](../Documentation/F5-CUDA.md).
 
 TTS benchmark artifacts are written under:
 

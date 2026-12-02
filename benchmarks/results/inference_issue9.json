@@ -1,0 +1,1425 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-30T12:20:44.371152+00:00",
+  "command": "/home/argus/Documents/Therfour/.venv/bin/python /home/argus/Documents/Therfour/benchmarks/inference_benchmark.py --audio benchmarks/results/issue9/reference.wav --reference-text 'Take a deep breath. Small steps can help. Drink a glass of water and step outside.' --whisper-model benchmarks/results/issue9/cache/whisper-small --allow-model-unload --concurrency 1 2 --requests 4 --warmup 1 --nfe-step 8 --cpu-threads 4 --request-timeout 600 --output-prefix benchmarks/results/inference_issue9",
+  "config": {
+    "stages": [
+      "stt",
+      "llm",
+      "tts"
+    ],
+    "devices": [
+      "cpu",
+      "cuda"
+    ],
+    "audio": "/home/argus/Documents/Therfour/benchmarks/results/issue9/reference.wav",
+    "reference_text": "Take a deep breath. Small steps can help. Drink a glass of water and step outside.",
+    "workload": "/home/argus/Documents/Therfour/benchmarks/inference_workload.json",
+    "whisper_model": "benchmarks/results/issue9/cache/whisper-small",
+    "local_cache": null,
+    "audio_seconds": 4,
+    "llm_model": "qwen2.5:1.5b",
+    "ollama_url": "http://127.0.0.1:11435/api/generate",
+    "allow_model_unload": true,
+    "num_predict": 48,
+    "num_ctx": 2048,
+    "f5_model": "F5TTS_v1_Base",
+    "nfe_step": 8,
+    "seed": 42,
+    "cpu_threads": 4,
+    "concurrency": [
+      1,
+      2
+    ],
+    "requests": 4,
+    "warmup": 1,
+    "timeout": 1800,
+    "request_timeout": 600.0,
+    "output_prefix": "benchmarks/results/inference_issue9",
+    "payloads": {
+      "name": "synthetic-support-turns-v1",
+      "prompts": [
+        "A caller is nervous about asking for support. Reply kindly in one short sentence.",
+        "A caller wants community support. Suggest one practical next step in one short sentence.",
+        "Explain confidential support in one short, reassuring sentence."
+      ],
+      "tts_texts": [
+        "Thank you for calling. How can I help?",
+        "We can find support together.",
+        "Take your time. I am here to listen."
+      ]
+    }
+  },
+  "hardware": {
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "platform": "Linux-6.12.85-061285-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "logical_cpus": 8,
+    "packages": {
+      "faster-whisper": "1.2.1",
+      "ctranslate2": "4.7.1",
+      "numpy": "2.4.4",
+      "av": "17.0.1",
+      "huggingface-hub": "1.12.2"
+    },
+    "nvidia": {
+      "rows": [
+        [
+          "0",
+          "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+          "NVIDIA GeForce RTX 2080 Ti",
+          "595.99.02",
+          "11264"
+        ]
+      ],
+      "columns": [
+        "index",
+        "uuid",
+        "name",
+        "driver_version",
+        "memory_total_mib"
+      ]
+    },
+    "linux_hardware": {
+      "cpuinfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3745.806\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 0\ncpu cores\t: 4\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3790.454\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 1\ncpu cores\t: 4\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3778.635\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 2\ncpu cores\t: 4\napicid\t\t: 4\ninitial apicid\t: 4\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3746.341\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 3\ncpu cores\t: 4\napicid\t\t: 6\ninitial apicid\t: 6\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 4\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3740.243\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 0\ncpu cores\t: 4\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 5\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3746.804\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 1\ncpu cores\t: 4\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 6\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3746.793\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 2\ncpu cores\t: 4\napicid\t\t: 5\ninitial apicid\t: 5\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 7\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 60\nmodel name\t: Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz\nstepping\t: 3\nmicrocode\t: 0x28\ncpu MHz\t\t: 3789.338\ncache size\t: 8192 KB\nphysical id\t: 0\nsiblings\t: 8\ncore id\t\t: 3\ncpu cores\t: 4\napicid\t\t: 7\ninitial apicid\t: 7\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid xsaveopt dtherm ida arat pln pts vnmi md_clear flush_l1d\nvmx flags\t: vnmi preemption_timer invvpid ept_x_only ept_ad ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest ple shadow_vmcs\nbugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit srbds mmio_unknown vmscape\nbogomips\t: 7183.35\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 39 bits physical, 48 bits virtual\npower management:\n\n",
+      "meminfo": "MemTotal:       32785676 kB\nMemFree:          541332 kB\nMemAvailable:   16715724 kB\nBuffers:         1522756 kB\nCached:         11066112 kB\nSwapCached:       102604 kB\nActive:          9369608 kB\nInactive:       17668824 kB\nActive(anon):    6538088 kB\nInactive(anon):  7420016 kB\nActive(file):    2831520 kB\nInactive(file): 10248808 kB\nUnevictable:       12768 kB\nMlocked:           12768 kB\nSwapTotal:       2097148 kB\nSwapFree:         257064 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:               412 kB\nWriteback:             0 kB\nAnonPages:      14361136 kB\nMapped:          1615040 kB\nShmem:            379076 kB\nKReclaimable:    3569552 kB\nSlab:            4217532 kB\nSReclaimable:    3411520 kB\nSUnreclaim:       806012 kB\nKernelStack:       34864 kB\nPageTables:       134136 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    18489984 kB\nCommitted_AS:   48251224 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      149704 kB\nVmallocChunk:          0 kB\nPercpu:             9568 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:     3213612 kB\nDirectMap2M:    28164096 kB\nDirectMap1G:     3145728 kB\n"
+    },
+    "pid": 702908,
+    "environment": {
+      "CUDA_VISIBLE_DEVICES": null,
+      "LD_LIBRARY_PATH": "/home/argus/Documents/Therfour/.venv/lib/python3.12/site-packages/nvidia/cublas/lib:/home/argus/Documents/Therfour/.venv/lib/python3.12/site-packages/nvidia/cudnn/lib:/home/argus/Documents/Therfour/.venv/lib/python3.12/site-packages/nvidia/cuda_runtime/lib",
+      "OMP_NUM_THREADS": null,
+      "HF_HOME": null,
+      "HF_HUB_CACHE": null
+    }
+  },
+  "cases": [
+    {
+      "stage": "stt",
+      "device": "cpu",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 26.27298551199783,
+            "throughput_rps": 0.1522476384792036,
+            "output_units_per_s": 0.6089905539168144,
+            "unit": "audio_seconds",
+            "latency_p50_s": 6.442809329499141,
+            "latency_p95_s": 7.14003419959954,
+            "first_response_p50_s": 6.442763366500003,
+            "first_response_p95_s": 7.139969577750161
+          },
+          "gpu": {
+            "sample_count": 175,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 586.0,
+                "utilization_pct": 42.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 6.396908037000685,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 6.396956455999316,
+              "executor_queue_s": 0.00021859000116819516,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 7.25491385100031,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 7.254982198999642,
+              "executor_queue_s": 6.396861495999474,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 6.488618695999321,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 6.488662202998967,
+              "executor_queue_s": 13.65186149800138,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 6.13183294099872,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 6.131866234998597,
+              "executor_queue_s": 20.14054458800092,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 31.651757440002257,
+            "throughput_rps": 0.12637528919467528,
+            "output_units_per_s": 0.5055011567787011,
+            "unit": "audio_seconds",
+            "latency_p50_s": 15.262353891999737,
+            "latency_p95_s": 18.660424262848572,
+            "first_response_p50_s": 15.26230360199952,
+            "first_response_p95_s": 18.66037028600094
+          },
+          "gpu": {
+            "sample_count": 197,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 572.0,
+                "utilization_pct": 40.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 15.363825349999388,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 15.363874310998654,
+              "executor_queue_s": 0.0002852990000974387,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 19.242113510001218,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 19.24216837199856,
+              "executor_queue_s": 0.00023336199956247583,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 15.160781853999652,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 15.160833473000821,
+              "executor_queue_s": 15.363244431999192,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 12.408208344997547,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 12.408246647999476,
+              "executor_queue_s": 19.241827586,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 7.138227630999609,
+      "cold": {
+        "first_response_s": 6.16510148299858,
+        "output_units": 4.0,
+        "unit": "audio_seconds",
+        "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+        "ok": true,
+        "latency_s": 6.1651826790002815,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 42,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 586.0,
+            "utilization_pct": 39.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 13.30341030999989,
+      "warmup": [
+        {
+          "first_response_s": 7.152325449998898,
+          "output_units": 4.0,
+          "unit": "audio_seconds",
+          "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+          "ok": true,
+          "latency_s": 7.15237935100231,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": "benchmarks/results/issue9/cache/whisper-small",
+        "resolved_path": "/home/argus/Documents/Therfour/benchmarks/results/issue9/cache/whisper-small",
+        "model_sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+        "observed_device": "cpu",
+        "compute_type": "float32",
+        "beam_size": 1,
+        "language": "en",
+        "vad_filter": false,
+        "model_workers": 2,
+        "batch_size": 1
+      }
+    },
+    {
+      "stage": "stt",
+      "device": "cuda",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 0.8349707870002021,
+            "throughput_rps": 4.790586763365449,
+            "output_units_per_s": 19.162347053461797,
+            "unit": "audio_seconds",
+            "latency_p50_s": 0.2004618160008249,
+            "latency_p95_s": 0.23155415945038837,
+            "first_response_p50_s": 0.19822679000026255,
+            "first_response_p95_s": 0.23036596820238628
+          },
+          "gpu": {
+            "sample_count": 7,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 2154.0,
+                "utilization_pct": 69.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.19650907100003678,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.19978770600209828,
+              "executor_queue_s": 0.0004624419998435769,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.23573446100272122,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.23692208300053608,
+              "executor_queue_s": 0.19979715299996315,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.19467793099829578,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.19614199499847018,
+              "executor_queue_s": 0.43673399700128357,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.19994450900048832,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.20113592599955155,
+              "executor_queue_s": 0.6328948609989311,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 0.6441117539980041,
+            "throughput_rps": 6.210102478602486,
+            "output_units_per_s": 24.840409914409943,
+            "unit": "audio_seconds",
+            "latency_p50_s": 0.30435621899960097,
+            "latency_p95_s": 0.39692464184790877,
+            "first_response_p50_s": 0.3041643210017355,
+            "first_response_p95_s": 0.39457074120055036
+          },
+          "gpu": {
+            "sample_count": 5,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 2442.0,
+                "utilization_pct": 80.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.2939502260014706,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.2942760810001346,
+              "executor_queue_s": 0.0001581290016474668,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.4087223280002945,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.41148139799770433,
+              "executor_queue_s": 0.0025529570011713076,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.31437841600200045,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.31443635699906736,
+              "executor_queue_s": 0.288091323000117,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.22701219000009587,
+              "output_units": 4.0,
+              "unit": "audio_seconds",
+              "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+              "ok": true,
+              "latency_s": 0.2292600990003848,
+              "executor_queue_s": 0.40817263500139234,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 7.881299823999143,
+      "cold": {
+        "first_response_s": 0.29908600300041144,
+        "output_units": 4.0,
+        "unit": "audio_seconds",
+        "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+        "ok": true,
+        "latency_s": 0.30017174599925056,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 3,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 2210.0,
+            "utilization_pct": 16.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 8.181471569998394,
+      "warmup": [
+        {
+          "first_response_s": 0.18960239000080037,
+          "output_units": 4.0,
+          "unit": "audio_seconds",
+          "response": "Take a deep breath, small steps can help. Drink a glass of water and step outs.",
+          "ok": true,
+          "latency_s": 0.1909574569981487,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": "benchmarks/results/issue9/cache/whisper-small",
+        "resolved_path": "/home/argus/Documents/Therfour/benchmarks/results/issue9/cache/whisper-small",
+        "model_sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+        "observed_device": "cuda",
+        "compute_type": "float32",
+        "beam_size": 1,
+        "language": "en",
+        "vad_filter": false,
+        "model_workers": 2,
+        "batch_size": 1
+      }
+    },
+    {
+      "stage": "llm",
+      "device": "cpu",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 6.492739366000023,
+            "throughput_rps": 0.6160727813819942,
+            "output_units_per_s": 12.013419236948886,
+            "unit": "tokens",
+            "latency_p50_s": 1.6083597364995512,
+            "latency_p95_s": 1.761905966102131,
+            "first_response_p50_s": 0.2628315760011901,
+            "first_response_p95_s": 0.4533457287983765
+          },
+          "gpu": {
+            "sample_count": 37,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 573.0,
+                "utilization_pct": 33.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.10149498900136678,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.005573605,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 1.6244075979993795,
+              "executor_queue_s": 0.0007227429996419232,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.42416816300101345,
+              "output_units": 16,
+              "unit": "tokens",
+              "response": "Join a local community group or meetup to connect with others facing similar challenges.",
+              "load_s": 0.001273521,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 1.592311874999723,
+              "executor_queue_s": 1.6233899769977143,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.45849471099791117,
+              "output_units": 20,
+              "unit": "tokens",
+              "response": "Confidential support ensures your information is kept secure and private, providing you with peace of mind.",
+              "load_s": 0.003165271,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 1.7861703840026166,
+              "executor_queue_s": 3.2156994349970773,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.079525935001584,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.003693967,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 1.4880623049975839,
+              "executor_queue_s": 5.0018832519999705,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 4.401878364002187,
+            "throughput_rps": 0.9087029829609379,
+            "output_units_per_s": 17.492532421998053,
+            "unit": "tokens",
+            "latency_p50_s": 2.0987089124992053,
+            "latency_p95_s": 2.3506481788008387,
+            "first_response_p50_s": 0.1883437074993708,
+            "first_response_p95_s": 0.21253016815007866
+          },
+          "gpu": {
+            "sample_count": 24,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 573.0,
+                "utilization_pct": 38.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.09187982200091938,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.001604172,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 2.381201404001331,
+              "executor_queue_s": 0.00012714699914795347,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.1980992429998878,
+              "output_units": 15,
+              "unit": "tokens",
+              "response": "The caller should reach out to the community forum or group for assistance.",
+              "load_s": 0.002829477,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 1.822503797000536,
+              "executor_queue_s": 0.0016263670004263986,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.1785881719988538,
+              "output_units": 20,
+              "unit": "tokens",
+              "response": "Confidential support is a dedicated service that ensures your information and data are kept secure and private.",
+              "load_s": 0.001059394,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 2.177513235998049,
+              "executor_queue_s": 1.820994536003127,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.21507680200011237,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.002940569,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 2.0199045890003617,
+              "executor_queue_s": 2.377819426001224,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 0.04373154999848339,
+      "cold": {
+        "first_response_s": 3.087466156001028,
+        "output_units": 21,
+        "unit": "tokens",
+        "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+        "load_s": 2.094757603,
+        "done_reason": "stop",
+        "ok": true,
+        "latency_s": 4.67861654599983,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 30,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 573.0,
+            "utilization_pct": 30.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 4.7223480959983135,
+      "warmup": [
+        {
+          "first_response_s": 0.1266739310012781,
+          "output_units": 21,
+          "unit": "tokens",
+          "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+          "load_s": 0.000914749,
+          "done_reason": "stop",
+          "ok": true,
+          "latency_s": 1.6505487089998496,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": {
+          "name": "qwen2.5:1.5b",
+          "model": "qwen2.5:1.5b",
+          "modified_at": "2026-11-30T07:00:02.312265091Z",
+          "size": 986061892,
+          "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "1.5B",
+            "quantization_level": "Q4_K_M",
+            "context_length": 32768,
+            "embedding_length": 1536,
+            "runner": "ggml"
+          },
+          "capabilities": [
+            "completion",
+            "tools"
+          ]
+        },
+        "observed_device": "cpu",
+        "batch_size": 1,
+        "server_version": {
+          "version": "0.40.19"
+        },
+        "num_predict": 48,
+        "num_ctx": 2048,
+        "num_gpu": 0,
+        "temperature": 0,
+        "seed": 42,
+        "server_parallelism": "externally configured; record server environment",
+        "residency": {
+          "name": "qwen2.5:1.5b",
+          "model": "qwen2.5:1.5b",
+          "size": 1171647364,
+          "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "1.5B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-11-30T12:32:32.003452823Z",
+          "size_vram": 0,
+          "context_length": 2048,
+          "runner": "llamacpp"
+        }
+      }
+    },
+    {
+      "stage": "llm",
+      "device": "cuda",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 0.4683880480006337,
+            "throughput_rps": 8.539927560223715,
+            "output_units_per_s": 162.25862364425058,
+            "unit": "tokens",
+            "latency_p50_s": 0.11625967650070379,
+            "latency_p95_s": 0.13160610055092548,
+            "first_response_p50_s": 0.015205362000415334,
+            "first_response_p95_s": 0.01859887669997988
+          },
+          "gpu": {
+            "sample_count": 4,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 1871.0,
+                "utilization_pct": 56.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.01423975500074448,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.002387551,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.11965045699980692,
+              "executor_queue_s": 0.0009245590008504223,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.01617096900008619,
+              "output_units": 16,
+              "unit": "tokens",
+              "response": "Join a local community group or meetup to connect with others facing similar challenges.",
+              "load_s": 0.000777692,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.10094512299838243,
+              "executor_queue_s": 0.11875618300109636,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.019027330999961123,
+              "output_units": 18,
+              "unit": "tokens",
+              "response": "Confidential support ensures your information is kept secure and private, providing peace of mind.",
+              "load_s": 0.000771124,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.11286889600160066,
+              "executor_queue_s": 0.2196842880002805,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.013409762999799568,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.000811325,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.13371592000112287,
+              "executor_queue_s": 0.33257207999849925,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 0.3418076880006993,
+            "throughput_rps": 11.702486925899153,
+            "output_units_per_s": 231.12411678650827,
+            "unit": "tokens",
+            "latency_p50_s": 0.16225312700225913,
+            "latency_p95_s": 0.1827488794495366,
+            "first_response_p50_s": 0.02236996850115247,
+            "first_response_p95_s": 0.023357449351351534
+          },
+          "gpu": {
+            "sample_count": 3,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 1872.0,
+                "utilization_pct": 56.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.023478267001337372,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.001584792,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.1852787249990797,
+              "executor_queue_s": 0.00012728100045933388,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.022672816001431784,
+              "output_units": 17,
+              "unit": "tokens",
+              "response": "The caller should reach out to the community's official forum or group for assistance.",
+              "load_s": 0.000970611,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.14263951499742689,
+              "executor_queue_s": 0.00029987000016262755,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.022067121000873158,
+              "output_units": 20,
+              "unit": "tokens",
+              "response": "Confidential support is a dedicated service that ensures your information and communications are kept secure and private.",
+              "load_s": 0.001251642,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.16841308800212573,
+              "executor_queue_s": 0.14171296099812025,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.013324612002179492,
+              "output_units": 21,
+              "unit": "tokens",
+              "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+              "load_s": 0.00084267,
+              "done_reason": "stop",
+              "ok": true,
+              "latency_s": 0.15609316600239254,
+              "executor_queue_s": 0.18382026399922324,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 0.043044969002949074,
+      "cold": {
+        "first_response_s": 3.3922848149995843,
+        "output_units": 21,
+        "unit": "tokens",
+        "response": "Don't worry, we're here to help! Just let us know how we can assist you.",
+        "load_s": 3.249314674,
+        "done_reason": "stop",
+        "ok": true,
+        "latency_s": 3.523034073998133,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 26,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1871.0,
+            "utilization_pct": 48.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 3.566079043001082,
+      "warmup": [
+        {
+          "first_response_s": 0.011992282001301646,
+          "output_units": 21,
+          "unit": "tokens",
+          "response": "Don't worry, we're here to help! Just let us know what you need assistance with.",
+          "load_s": 0.00106762,
+          "done_reason": "stop",
+          "ok": true,
+          "latency_s": 0.1205725830004667,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": {
+          "name": "qwen2.5:1.5b",
+          "model": "qwen2.5:1.5b",
+          "modified_at": "2026-11-30T07:00:02.312265091Z",
+          "size": 986061892,
+          "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "1.5B",
+            "quantization_level": "Q4_K_M",
+            "context_length": 32768,
+            "embedding_length": 1536,
+            "runner": "ggml"
+          },
+          "capabilities": [
+            "completion",
+            "tools"
+          ]
+        },
+        "observed_device": "gpu",
+        "batch_size": 1,
+        "server_version": {
+          "version": "0.40.19"
+        },
+        "num_predict": 48,
+        "num_ctx": 2048,
+        "num_gpu": -1,
+        "temperature": 0,
+        "seed": 42,
+        "server_parallelism": "externally configured; record server environment",
+        "residency": {
+          "name": "qwen2.5:1.5b",
+          "model": "qwen2.5:1.5b",
+          "size": 1167285288,
+          "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "1.5B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-11-30T12:32:36.66234083Z",
+          "size_vram": 1167285288,
+          "context_length": 2048,
+          "runner": "llamacpp"
+        }
+      }
+    },
+    {
+      "stage": "tts",
+      "device": "cpu",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 172.32419024000046,
+            "throughput_rps": 0.023212063230525524,
+            "output_units_per_s": 0.04153411847382034,
+            "unit": "audio_seconds",
+            "latency_p50_s": 42.85652542599928,
+            "latency_p95_s": 44.86312457354961,
+            "first_response_p50_s": 42.85652542599928,
+            "first_response_p95_s": 44.86312457354961
+          },
+          "gpu": {
+            "sample_count": 1159,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 569.0,
+                "utilization_pct": 46.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 45.12616525799967,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 45.12616525799967,
+              "executor_queue_s": 9.240700092050247e-05,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 42.340490156999294,
+              "output_units": 1.472,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 42.340490156999294,
+              "executor_queue_s": 45.1253141950001,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 43.372560694999265,
+              "output_units": 1.824,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 43.372560694999265,
+              "executor_queue_s": 87.46580744699895,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 41.48460517499916,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 41.48460517499916,
+              "executor_queue_s": 130.83840418099862,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 163.44918920800046,
+            "throughput_rps": 0.02447243708813827,
+            "output_units_per_s": 0.04378934742970875,
+            "unit": "audio_seconds",
+            "latency_p50_s": 42.685136852500364,
+            "latency_p95_s": 145.45939656535043,
+            "first_response_p50_s": 42.685136852500364,
+            "first_response_p95_s": 145.45939656535043
+          },
+          "gpu": {
+            "sample_count": 1131,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 516.0,
+                "utilization_pct": 50.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 41.84988611299923,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 41.84988611299923,
+              "executor_queue_s": 0.00013374000263866037,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 163.4486334430003,
+              "output_units": 1.472,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 163.4486334430003,
+              "executor_queue_s": 0.00010193400157731958,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 40.2992857499994,
+              "output_units": 1.824,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 40.2992857499994,
+              "executor_queue_s": 41.84961199600002,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 43.5203875920015,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 43.5203875920015,
+              "executor_queue_s": 82.14889075199972,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 16.98631699299949,
+      "cold": {
+        "first_response_s": 45.84273918600229,
+        "output_units": 1.9306666666666668,
+        "unit": "audio_seconds",
+        "ok": true,
+        "latency_s": 45.84273918600229,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 305,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 571.0,
+            "utilization_pct": 36.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 62.82905617900178,
+      "warmup": [
+        {
+          "first_response_s": 45.55000902300162,
+          "output_units": 1.9306666666666668,
+          "unit": "audio_seconds",
+          "ok": true,
+          "latency_s": 45.55000902300162,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": "F5TTS_v1_Base",
+        "observed_device": "cpu",
+        "batch_size": 1,
+        "dtype": "torch.float32",
+        "nfe_step": 8,
+        "seed": 42,
+        "speed": 1.0,
+        "cfg_strength": 2.0,
+        "serialization": "F5 lock includes seed/reference mutation; latency includes lock queue"
+      }
+    },
+    {
+      "stage": "tts",
+      "device": "cuda",
+      "ok": true,
+      "profiles": [
+        {
+          "concurrency": 1,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 1.4793936249989201,
+            "throughput_rps": 2.7038104885729246,
+            "output_units_per_s": 4.8380182342198195,
+            "unit": "audio_seconds",
+            "latency_p50_s": 0.36229762400034815,
+            "latency_p95_s": 0.4029115785997419,
+            "first_response_p50_s": 0.36229762400034815,
+            "first_response_p95_s": 0.4029115785997419
+          },
+          "gpu": {
+            "sample_count": 12,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 1462.0,
+                "utilization_pct": 68.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.4074877599996398,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.4074877599996398,
+              "executor_queue_s": 0.0001489810019847937,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.37697988400032045,
+              "output_units": 1.472,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.37697988400032045,
+              "executor_queue_s": 0.4072388599997794,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.34699145699778455,
+              "output_units": 1.824,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.34699145699778455,
+              "executor_queue_s": 0.7842251869988104,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.34761536400037585,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.34761536400037585,
+              "executor_queue_s": 1.1312281280006573,
+              "request_index": 3
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "metrics": {
+            "requests": 4,
+            "successes": 4,
+            "failures": 0,
+            "elapsed_s": 1.3339852940007404,
+            "throughput_rps": 2.9985338054242296,
+            "output_units_per_s": 5.365376489172422,
+            "unit": "audio_seconds",
+            "latency_p50_s": 0.654644547499629,
+            "latency_p95_s": 0.6767853758019555,
+            "first_response_p50_s": 0.654644547499629,
+            "first_response_p95_s": 0.6767853758019555
+          },
+          "gpu": {
+            "sample_count": 11,
+            "peak_devices": [
+              {
+                "index": "0",
+                "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+                "name": "NVIDIA GeForce RTX 2080 Ti",
+                "total_mib": 11264.0,
+                "used_mib": 1462.0,
+                "utilization_pct": 76.0
+              }
+            ],
+            "errors": []
+          },
+          "samples": [
+            {
+              "first_response_s": 0.3589768789970549,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.3589768789970549,
+              "executor_queue_s": 0.00018771500253933482,
+              "request_index": 0
+            },
+            {
+              "first_response_s": 0.6803722940021544,
+              "output_units": 1.472,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.6803722940021544,
+              "executor_queue_s": 0.00010847399971680716,
+              "request_index": 1
+            },
+            {
+              "first_response_s": 0.6564595060008287,
+              "output_units": 1.824,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.6564595060008287,
+              "executor_queue_s": 0.35864820400092867,
+              "request_index": 2
+            },
+            {
+              "first_response_s": 0.6528295889984292,
+              "output_units": 1.9306666666666668,
+              "unit": "audio_seconds",
+              "ok": true,
+              "latency_s": 0.6528295889984292,
+              "executor_queue_s": 0.6803250770026352,
+              "request_index": 3
+            }
+          ]
+        }
+      ],
+      "setup_s": 67.07979379800236,
+      "cold": {
+        "first_response_s": 1.6016610669976217,
+        "output_units": 1.9306666666666668,
+        "unit": "audio_seconds",
+        "ok": true,
+        "latency_s": 1.6016610669976217,
+        "executor_queue_s": 0,
+        "request_index": 0
+      },
+      "cold_gpu": {
+        "sample_count": 13,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1458.0,
+            "utilization_pct": 85.0
+          }
+        ],
+        "errors": []
+      },
+      "cold_start_s": 68.68145486499998,
+      "warmup": [
+        {
+          "first_response_s": 0.3375593390010181,
+          "output_units": 1.9306666666666668,
+          "unit": "audio_seconds",
+          "ok": true,
+          "latency_s": 0.3375593390010181,
+          "executor_queue_s": 0,
+          "request_index": 0
+        }
+      ],
+      "backend": {
+        "model": "F5TTS_v1_Base",
+        "observed_device": "cuda:0",
+        "batch_size": 1,
+        "dtype": "torch.float16",
+        "nfe_step": 8,
+        "seed": 42,
+        "speed": 1.0,
+        "cfg_strength": 2.0,
+        "serialization": "F5 lock includes seed/reference mutation; latency includes lock queue"
+      }
+    }
+  ],
+  "payload_identity": {
+    "audio_sha256": "e3e94afe26400749f3c8907302a93e946bdf2113e3febcc87516071c87504283",
+    "workload_sha256": "5a0e80a9b74d572cf4691e98f2d5e827e6cc423d5e063384fff3edfd68d67335"
+  },
+  "telemetry_scope": "Benchmark host only; use co-located Ollama. Host-wide utilization, other processes may contribute.",
+  "packages": {
+    "torch": "2.5.1+cu124",
+    "torchaudio": "2.5.1+cu124",
+    "f5-tts": "1.1.20",
+    "vocos": "0.1.0",
+    "numpy": "2.4.4"
+  },
+  "ok": true
+}

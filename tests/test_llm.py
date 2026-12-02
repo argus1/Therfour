@@ -285,7 +285,7 @@ async def test_generate_uses_openai_endpoint_with_bearer_auth(monkeypatch) -> No
 async def test_generate_stream_uses_openai_with_bearer_auth(monkeypatch) -> None:
     """generate_stream() should use OpenAI with Bearer token for streaming."""
     mock_response = AsyncMock()
-    mock_response.raise_for_status = AsyncMock()
+    mock_response.raise_for_status = MagicMock()
 
     # Simulate streaming response lines
     async def mock_aiter_lines():
@@ -296,7 +296,8 @@ async def test_generate_stream_uses_openai_with_bearer_auth(monkeypatch) -> None
     mock_response.aiter_lines = mock_aiter_lines
 
     mock_client = AsyncMock()
-    mock_client.stream = AsyncMock(return_value=AsyncMock(__aenter__=AsyncMock(return_value=mock_response), __aexit__=AsyncMock(return_value=None)))
+    # httpx.stream() returns an async context manager; it is not awaited itself.
+    mock_client.stream = MagicMock(return_value=AsyncMock(__aenter__=AsyncMock(return_value=mock_response), __aexit__=AsyncMock(return_value=None)))
 
     monkeypatch.setattr(llm_service.settings, "llm_provider", "openai")
     monkeypatch.setattr(llm_service.settings, "openai_base_url", "https://api.openai.com/v1")
@@ -314,7 +315,7 @@ async def test_generate_stream_uses_openai_with_bearer_auth(monkeypatch) -> None
         ]):
             tokens.append(token)
 
-    called_headers = mock_client.stream.await_args.kwargs["headers"]
+    called_headers = mock_client.stream.call_args.kwargs["headers"]
     assert called_headers["Authorization"] == "Bearer test-key-12345"
     assert tokens == ["Hello", " there"]
 

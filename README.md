@@ -99,6 +99,52 @@ configure your Twilio phone number to send voice webhooks to
 
 ### Docker Compose
 
+The default stack is CPU-only. For opt-in NVIDIA GPU passthrough, host toolkit
+setup, validation commands, and fallback instructions, see
+[Documentation/NVIDIA.md](Documentation/NVIDIA.md).
+
+For private synthetic sandbox validation, the opt-in
+[docker-compose.sandbox.yml](docker-compose.sandbox.yml) profile must be applied
+last. It removes public model access and provider credentials; it is **not** a
+public telephony deployment. See the [telephony evaluation](Documentation/Telephony-evaluation.md),
+[shared topology](Documentation/shared-runtime-topology.md), and
+[sandbox runbook](Documentation/telephony-sandbox-runbook.md) for security gates,
+Twilio versus Asterisk recommendations and remaining cloud/live-call validation.
+
+For opt-in private SIP calls, see [Asterisk setup](Documentation/Asterisk.md) and
+the [PBX examples](config/asterisk/extensions.conf). The native media/ARI adapter
+requires Asterisk 22 LTS >=22.8, one application worker, authenticated test peers
+and private TLS routing. Live SIP acceptance remains to be verified.
+
+For optional local F5-TTS CUDA synthesis, startup warm-up, Piper fallback and
+verified demo-host latency/listening artifacts, see
+[Documentation/F5-CUDA.md](Documentation/F5-CUDA.md).
+
+The optional Riva ASR/TTS prototype is disabled by default and currently a
+**no-go on the demo host**. Requirements, blockers, fallback behavior and the
+resume gate are in [Documentation/Riva-evaluation.md](Documentation/Riva-evaluation.md).
+The [NeMo / NIM evaluation](Documentation/NeMo-NIM-evaluation.md) selects one
+offline ASR NIM using that existing adapter, recommends an Ohio EC2 test host,
+and defines audio-file verification before telephony. Model deployment remains
+gated on NVIDIA entitlement/access; no real NIM smoke or
+comparative benchmark has run.
+
+For issue #14's separate **LLM NIM** hardware assessment, see
+[Documentation/NIM-LLM-evaluation.md](Documentation/NIM-LLM-evaluation.md).
+The selected Llama 3.1 8B candidate does not fit the local RTX 2080 Ti;
+an isolated Ohio `g6e.2xlarge` (L40S) is recommended conditionally. Access,
+domain-use/license approval and live benchmarking remain open;
+Ollama stays the default. A shared Ohio GPU host is now provisioned and the NIM
+client is opt-in; model downloads/deployment still require approval. See the
+[EC2 runtime record](Documentation/EC2-NIM-runtime.md) for security, automatic
+stop, measured hardware, validation evidence, and remaining gates.
+
+The optional TensorRT Piper pilot is also **no-go for the demo**: real conversion
+is blocked by a dynamic model operator. Cache guards, existing-Piper fallback,
+baseline latency/memory evidence and remaining quality gates are documented in
+[Documentation/TensorRT-pilot.md](Documentation/TensorRT-pilot.md). Default
+configuration and dependencies do not require TensorRT.
+
 ```bash
 cp .env.example .env   # edit as above
 docker compose up --build

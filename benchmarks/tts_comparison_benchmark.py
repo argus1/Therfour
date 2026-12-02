@@ -3,13 +3,11 @@
 Run from the repo root with the venv active:
     python benchmarks/tts_comparison_benchmark.py
 
-Outputs
--------
-- benchmarks/benchmarks/results/TTS/CUDA/TTS_benchmark_raw_<timestamp>.json
-- benchmarks/benchmarks/results/TTS/CUDA/MOS_easy.wav
-- benchmarks/benchmarks/results/TTS/CUDA/MOS_moderate.wav
-- benchmarks/benchmarks/results/TTS/CUDA/MOS_difficult.wav
-- benchmarks/benchmarks/results/TTS/CUDA/MOS_combined.wav  (all three with 2 s silence gaps)
+Artifacts are written under TTS_RESULTS_DIR (default: the legacy CUDA results
+directory). They include raw cold/warm timings and configuration, independent
+MOS_<backend>_<passage>.wav files, and MOS_combined.wav with spoken labels.
+Run in a fresh process for genuine process-cold first-use measurements. HTTP
+cold timing measures client first use, not a remote server restart.
 
 F5-TTS is contacted at the endpoint configured in .env (F5_TTS_ENDPOINT,
 default http://localhost:8880/synthesize).  When unavailable, synthesis
@@ -20,8 +18,10 @@ from __future__ import annotations
 
 import io
 import importlib
+import hashlib
 import json
 import os
+import random
 import statistics
 import sys
 import tempfile
@@ -35,21 +35,29 @@ from typing import Any
 import httpx
 import numpy as np
 
+# Keep direct script execution independent of the caller's working directory.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 try:
     from benchmarks.cuda_compat_checker import run_cuda_compatibility_check
 except Exception:  # pragma: no cover - fallback for direct script execution contexts
     from cuda_compat_checker import run_cuda_compatibility_check  # type: ignore[no-redef]
 
 # ── paths ─────────────────────────────────────────────────────────────────────
-REPO_ROOT = Path(__file__).resolve().parent.parent
-RESULTS_DIR = REPO_ROOT / "benchmarks" / "benchmarks" / "results" / "TTS" / "CUDA"
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+RESULTS_DIR = Path(os.environ.get(
+    "TTS_RESULTS_DIR",
+    str(REPO_ROOT / "benchmarks" / "benchmarks" / "results" / "TTS" / "CUDA"),
+)).expanduser()
 
 _PIPER_MODEL_CANDIDATES = [
     REPO_ROOT / "models" / "piper" / "en_US-lessac-medium.onnx",
     REPO_ROOT / "models" / "en_US-lessac-medium.onnx",
 ]
-PIPER_MODEL_PATH = str(next((p for p in _PIPER_MODEL_CANDIDATES if p.exists()), _PIPER_MODEL_CANDIDATES[0]))
+PIPER_MODEL_PATH = os.environ.get("PIPER_MODEL_PATH", str(next(
+    (p for p in _PIPER_MODEL_CANDIDATES if p.exists()), _PIPER_MODEL_CANDIDATES[0],
+)))
 PIPER_SAMPLE_RATE = 22050
 
 # F5-TTS HTTP endpoint — read from env with fallback
@@ -61,22 +69,13 @@ F5_VOICE = os.environ.get("F5_TTS_VOICE", "en_default")
 F5_MLX_MODEL = os.environ.get("F5_MLX_MODEL", "lucasnewman/f5-tts-mlx")
 F5_MLX_SAMPLE_RATE = 24000
 F5_MLX_STEPS = int(os.environ.get("F5_MLX_STEPS", "8"))
-F5_MLX_REF_AUDIO_PATH = str(
-    REPO_ROOT
-    / "benchmarks"
-    / "benchmarks"
-    / "results"
-    / "TTS"
-    / "CUDA"
-    / "MOS_moderate.wav"
+REFERENCE_TEXT = (
+    "Take a deep breath. When you feel overwhelmed, even small steps can help. "
+    "Start with something simple: drink a glass of water and step outside."
 )
-# Transcript of MOS_moderate.wav (Piper synthesis of the former moderate passage)
-F5_MLX_REF_AUDIO_TEXT = (
-    "Research consistently shows that people in crisis benefit most from calm, "
-    "non-judgmental responses that validate their experience, "
-    "explore available options with them, "
-    "and collaboratively identify small, achievable next steps toward safety."
-)
+DEFAULT_REFERENCE_PATH = RESULTS_DIR / "reference" / "piper_reference.wav"
+F5_MLX_REF_AUDIO_PATH = os.environ.get("F5_MLX_REF_AUDIO_PATH", str(DEFAULT_REFERENCE_PATH))
+F5_MLX_REF_AUDIO_TEXT = os.environ.get("F5_MLX_REF_AUDIO_TEXT", REFERENCE_TEXT)
 _F5_MLX_REF_AUDIO_24K_PATH: str | None = None
 
 # F5-TTS local CUDA
@@ -87,6 +86,7 @@ F5_CUDA_CFG_STRENGTH = float(os.environ.get("F5_CUDA_CFG_STRENGTH", "2.0"))
 F5_CUDA_SPEED = float(os.environ.get("F5_CUDA_SPEED", "1.0"))
 F5_CUDA_REF_AUDIO_PATH = os.environ.get("F5_CUDA_REF_AUDIO_PATH", F5_MLX_REF_AUDIO_PATH)
 F5_CUDA_REF_AUDIO_TEXT = os.environ.get("F5_CUDA_REF_AUDIO_TEXT", F5_MLX_REF_AUDIO_TEXT)
+F5_CUDA_SEED = int(os.environ.get("F5_CUDA_SEED", "42"))
 
 SILENCE_DURATION_S = 2.0
 
@@ -136,6 +136,7 @@ class SynthesisResult:
     audio_bytes: int | None
     success: bool
     error: str | None = None
+    phase: str = "warm"
 
 
 @dataclass
@@ -149,6 +150,9 @@ class BenchmarkReport:
 
     # populated by summarise()
     summary: dict[str, Any] = field(default_factory=dict)
+    config: dict[str, Any] = field(default_factory=dict)
+    artifacts: dict[str, str] = field(default_factory=dict)
+    artifact_errors: dict[str, str] = field(default_factory=dict)
 
     def add(self, r: SynthesisResult) -> None:
         self.results.append(r)
@@ -161,12 +165,14 @@ class BenchmarkReport:
                     r for r in self.results
                     if r.backend == backend
                     and r.passage_id == pid
+                    and r.phase == "warm"
                     and r.success
                 ]
                 failures = [
                     r for r in self.results
                     if r.backend == backend
                     and r.passage_id == pid
+                    and r.phase == "warm"
                     and not r.success
                 ]
                 latencies = [r.latency_ms for r in runs if r.latency_ms is not None]
@@ -186,7 +192,7 @@ class BenchmarkReport:
                     "mean_ms": statistics.mean(latencies) if latencies else None,
                     "min_ms": min(latencies) if latencies else None,
                     "max_ms": max(latencies) if latencies else None,
-                    "failure_reasons": list({r.error for r in failures if r.error}),
+                    "failure_reasons": sorted({r.error for r in failures if r.error}),
                 }
 
 
@@ -201,12 +207,16 @@ def _piper_voice():
 
 def synthesize_piper(text: str) -> tuple[bytes, float]:
     """Return (wav_bytes, latency_ms). Raises on failure."""
-    voice = _piper_voice()
-    buf = io.BytesIO()
-    wav_file = wave.open(buf, "wb")
     t0 = time.perf_counter()
-    voice.synthesize_wav(text, wav_file)
-    wav_file.close()
+    _seed_rngs()
+    voice = _piper_voice()
+    from piper.config import SynthesisConfig  # noqa: PLC0415
+
+    # ONNX random operators keep their own state; NumPy seeding is insufficient.
+    config = SynthesisConfig(length_scale=1.0, noise_scale=0.0, noise_w_scale=0.0)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav_file:
+        voice.synthesize_wav(text, wav_file, syn_config=config)
     latency_ms = (time.perf_counter() - t0) * 1000.0
     return buf.getvalue(), latency_ms
 
@@ -218,7 +228,7 @@ def synthesize_f5(text: str, voice: str = F5_VOICE) -> tuple[bytes, float]:
         "text": text,
         "voice": voice,
         "language": "en-US",
-        "options": {},
+        "options": {"seed": F5_CUDA_SEED},
     }
     t0 = time.perf_counter()
     with httpx.Client(timeout=F5_TIMEOUT_S) as client:
@@ -281,6 +291,64 @@ def _pcm_float_to_wav_bytes(pcm: np.ndarray, sample_rate: int) -> bytes:
         return buf.getvalue()
 
 
+def _seed_rngs() -> None:
+    random.seed(F5_CUDA_SEED)
+    np.random.seed(F5_CUDA_SEED)
+
+
+def prepare_reference_audio() -> None:
+    """Generate only the dedicated default reference; never modify user inputs.
+
+    Exclusive creation also preserves a reference reused by subsequent runs.
+    Explicit reference paths require explicit transcripts to avoid silent ASR
+    or conditioning with an unrelated default transcript.
+    """
+    pairs = (
+        (F5_MLX_REF_AUDIO_PATH, F5_MLX_REF_AUDIO_TEXT),
+        (F5_CUDA_REF_AUDIO_PATH, F5_CUDA_REF_AUDIO_TEXT),
+    )
+    if (Path(F5_MLX_REF_AUDIO_PATH).resolve() == Path(F5_CUDA_REF_AUDIO_PATH).resolve()
+            and F5_MLX_REF_AUDIO_TEXT != F5_CUDA_REF_AUDIO_TEXT):
+        raise ValueError("The same reference audio requires the same transcript for both backends")
+    if ("F5_CUDA_REF_AUDIO_PATH" in os.environ
+            and F5_CUDA_REF_AUDIO_PATH != F5_MLX_REF_AUDIO_PATH
+            and "F5_CUDA_REF_AUDIO_TEXT" not in os.environ):
+        raise ValueError("Supply the matching F5_CUDA_REF_AUDIO_TEXT for the CUDA reference")
+    for path, text in pairs:
+        supplied = path != str(DEFAULT_REFERENCE_PATH) or any(
+            os.environ.get(key) and Path(os.environ[key]).resolve() == Path(path).resolve()
+            for key in ("F5_MLX_REF_AUDIO_PATH", "F5_CUDA_REF_AUDIO_PATH")
+        )
+        if supplied:
+            if not Path(path).is_file():
+                raise FileNotFoundError(f"Missing supplied reference: {path}")
+            transcript_supplied = (
+                "F5_CUDA_REF_AUDIO_TEXT" in os.environ
+                if path == F5_CUDA_REF_AUDIO_PATH and "F5_CUDA_REF_AUDIO_PATH" in os.environ
+                else "F5_MLX_REF_AUDIO_TEXT" in os.environ
+            )
+            if not text.strip() or (text == REFERENCE_TEXT and not transcript_supplied):
+                raise ValueError(f"Supply the matching F5_*_REF_AUDIO_TEXT for {path}")
+            continue
+        if text != REFERENCE_TEXT:
+            raise ValueError("Default generated reference requires REFERENCE_TEXT")
+        reference = Path(path)
+        reference.parent.mkdir(parents=True, exist_ok=True)
+        if not reference.exists():
+            audio, _ = synthesize_piper(REFERENCE_TEXT)
+            with reference.open("xb") as output:
+                output.write(audio)
+
+
+def _write_artifact(path: Path, pcm: np.ndarray, sample_rate: int) -> None:
+    """Do not let legacy MOS names (or symlinks) overwrite conditioning audio."""
+    if path.resolve() in {
+        Path(F5_MLX_REF_AUDIO_PATH).resolve(), Path(F5_CUDA_REF_AUDIO_PATH).resolve(),
+    }:
+        raise ValueError(f"Artifact would overwrite reference audio: {path}")
+    _write_wav(path, pcm, sample_rate)
+
+
 def _prepare_f5_mlx_ref_audio_24k() -> str:
     """Return a 24kHz mono WAV path for f5-tts-mlx reference conditioning."""
     global _F5_MLX_REF_AUDIO_24K_PATH
@@ -324,12 +392,8 @@ def _prepare_f5_mlx_ref_audio_24k() -> str:
 
 def _synth_label(text: str, sample_rate: int) -> np.ndarray:
     """Synthesise a spoken label via Piper and return float32 PCM."""
-    voice = _piper_voice()
-    buf = io.BytesIO()
-    wav_f = wave.open(buf, "wb")
-    voice.synthesize_wav(text, wav_f)
-    wav_f.close()
-    pcm, sr = _wav_bytes_to_pcm(buf.getvalue())
+    audio, _ = synthesize_piper(text)
+    pcm, sr = _wav_bytes_to_pcm(audio)
     if sr != sample_rate:
         from scipy.signal import resample_poly  # noqa: PLC0415
         pcm = resample_poly(pcm, sample_rate, sr).astype(np.float32)
@@ -337,117 +401,80 @@ def _synth_label(text: str, sample_rate: int) -> np.ndarray:
 
 
 def generate_mos_files(report: BenchmarkReport) -> dict[str, Path]:
-    """
-    Generate per-passage WAV files (Piper only) and a combined MOS WAV that
-    interleaves Piper and F5-TTS sections for every passage, each preceded by
-    a spoken label synthesised via Piper.
+    """Write independent successful backends and CUDA-first combined listening audio.
 
-    Combined layout (for each passage in order easy → moderate → difficult):
-        [spoken: "Piper. <Passage label> passage."]
-        [Piper audio]
-        [2 s silence]
-        [spoken: "F5-TTS. <Passage label> passage."]
-        [F5-TTS audio  OR  spoken: "F5-TTS service not available."]
-        [2 s silence between passages; no trailing silence after last block]
-
-    Returns {passage_id: piper_wav_path}.
+    Returns the legacy passage-to-Piper mapping; the report records all files.
+    A fresh MOS failure falls back to another *successful* measured backend.
     """
     print("\n── Generating MOS audio files ──")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     sample_rate = PIPER_SAMPLE_RATE
     paths: dict[str, Path] = {}
     combined_segments: list[np.ndarray] = []
     gap = _silence(SILENCE_DURATION_S, sample_rate)
-    unavailable_pcm: np.ndarray | None = None  # cached spoken unavailable notice
-
-    for p_idx, passage in enumerate(PASSAGES):
+    synthesizers = {
+        "piper": synthesize_piper,
+        "f5_cuda_local": synthesize_f5_cuda_local,
+        "f5_mlx": synthesize_f5_mlx,
+        "f5": synthesize_f5,
+    }
+    for passage in PASSAGES:
         pid = passage["id"]
-        text = passage["text"]
-        label = passage["label"]
-
-        # ── Piper ─────────────────────────────────────────────────────────────
-        piper_label_text = f"Piper. {label} passage."
-        print(f"  [{label}] Piper label …", end=" ", flush=True)
-        piper_label_pcm = _synth_label(piper_label_text, sample_rate)
-        print(f"ok  |  synthesising passage …", end=" ", flush=True)
-
-        voice = _piper_voice()
-        buf = io.BytesIO()
-        wav_f = wave.open(buf, "wb")
-        voice.synthesize_wav(text, wav_f)
-        wav_f.close()
-        piper_pcm, sr = _wav_bytes_to_pcm(buf.getvalue())
-        if sr != sample_rate:
-            from scipy.signal import resample_poly  # noqa: PLC0415
-            piper_pcm = resample_poly(piper_pcm, sample_rate, sr).astype(np.float32)
-
-        out_path = RESULTS_DIR / f"MOS_{pid}.wav"
-        _write_wav(out_path, piper_pcm, sample_rate)
-        paths[pid] = out_path
-        print(f"saved → {out_path.name}")
-
-        combined_segments.extend([piper_label_pcm, piper_pcm, gap.copy()])
-
-        # ── F5-TTS variant (prefer CUDA local, then MLX) ─────────────────────
-        f5_cuda_successful = [
-            r for r in report.results
-            if r.backend == "f5_cuda_local" and r.passage_id == pid and r.success
-        ]
-        f5_mlx_successful = [
-            r for r in report.results
-            if r.backend == "f5_mlx" and r.passage_id == pid and r.success
-        ]
-
-        f5_variant = "CUDA local" if f5_cuda_successful else "MLX"
-        f5_label_text = f"F5-TTS {f5_variant}. {label} passage."
-        print(f"  [{label}] F5-TTS {f5_variant} label …", end=" ", flush=True)
-        f5_label_pcm = _synth_label(f5_label_text, sample_rate)
-        print("ok  |  synthesising passage …", end=" ", flush=True)
-
-        f5_successful = f5_cuda_successful or f5_mlx_successful
-        if f5_successful:
-            # Re-synthesise fresh for the MOS file
+        audio_by_backend: dict[str, np.ndarray] = {}
+        for backend, synthesize in synthesizers.items():
+            if backend != "piper" and not any(
+                r.backend == backend and r.passage_id == pid and r.success
+                and r.phase == "warm" for r in report.results
+            ):
+                continue
             try:
-                if f5_cuda_successful:
-                    f5_audio_bytes, _ = synthesize_f5_cuda_local(text)
-                else:
-                    f5_audio_bytes, _ = synthesize_f5_mlx(text)
-                f5_pcm, f5_sr = _wav_bytes_to_pcm(f5_audio_bytes)
-                if f5_sr != sample_rate:
+                audio, _ = synthesize(passage["text"])
+                pcm, sr = _wav_bytes_to_pcm(audio)
+                if sr != sample_rate:
                     from scipy.signal import resample_poly  # noqa: PLC0415
-                    f5_pcm = resample_poly(f5_pcm, sample_rate, f5_sr).astype(np.float32)
-                combined_segments.extend([f5_label_pcm, f5_pcm])
-                print(f"ok  ({len(f5_audio_bytes)//1024} KB)")
+                    pcm = resample_poly(pcm, sample_rate, sr).astype(np.float32)
+                path = RESULTS_DIR / f"MOS_{backend}_{pid}.wav"
+                _write_artifact(path, pcm, sample_rate)
+                report.artifacts[f"{backend}/{pid}"] = str(path)
+                audio_by_backend[backend] = pcm
+                if backend == "piper":
+                    paths[pid] = path
             except Exception as exc:
-                print(f"FAILED ({exc}) — inserting notice")
-                f5_successful = []  # fall through to unavailable path
+                report.artifact_errors[f"{backend}/{pid}"] = str(exc)
+        selected = next((name for name in ("f5_cuda_local", "f5_mlx", "f5")
+                         if name in audio_by_backend), None)
+        report.config.setdefault("mos_selected_backends", {})[pid] = selected
+        for backend in ("piper", selected):
+            if combined_segments:
+                combined_segments.append(gap.copy())
+            if backend in audio_by_backend:
+                combined_segments.extend([
+                    _synth_label(f"{backend}. {passage['label']} passage.", sample_rate),
+                    audio_by_backend[backend],
+                ])
+            else:
+                combined_segments.append(_synth_label(
+                    f"{backend or 'F5-TTS'} backend not available.", sample_rate,
+                ))
 
-        if not f5_successful:
-            if unavailable_pcm is None:
-                unavailable_pcm = _synth_label("F5-TTS backend not available.", sample_rate)
-            combined_segments.extend([f5_label_pcm, unavailable_pcm])
-            print("not available — spoken notice inserted")
-
-        # 2 s gap after each full passage block (skip after final passage)
-        if p_idx < len(PASSAGES) - 1:
-            combined_segments.append(gap.copy())
-
-    combined = np.concatenate(combined_segments)
     combined_path = RESULTS_DIR / "MOS_combined.wav"
-    _write_wav(combined_path, combined, sample_rate)
-    duration_s = len(combined) / sample_rate
-    print(f"\n  Combined MOS file → {combined_path.name}  ({duration_s:.1f} s)")
+    _write_artifact(combined_path, np.concatenate(combined_segments), sample_rate)
+    report.artifacts["combined"] = str(combined_path)
+    _save_report(report)
     return paths
 
 
 # ── F5-TTS MLX local synthesis ───────────────────────────────────────────────
 def synthesize_f5_mlx(text: str, speed: float = 1.0) -> tuple[bytes, float]:
     """Synthesise via f5-tts-mlx (Apple Silicon / MLX). Return (wav_bytes, latency_ms)."""
+    t0 = time.perf_counter()
+    _seed_rngs()
+    importlib.import_module("mlx.core").random.seed(F5_CUDA_SEED)
     generate = importlib.import_module("f5_tts_mlx.generate").generate
 
     ref_audio_path = _prepare_f5_mlx_ref_audio_24k()
 
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp_wav:
-        t0 = time.perf_counter()
         generate(
             generation_text=text,
             model_name=F5_MLX_MODEL,
@@ -479,11 +506,45 @@ def _f5_cuda_engine():
 
 
 def synthesize_f5_cuda_local(text: str) -> tuple[bytes, float]:
-    """Synthesize via local F5-TTS (PyTorch/CUDA). Return (wav_bytes, latency_ms)."""
+    """Prefer the application's sync CUDA API; retain standalone engine support.
+
+    Older application revisions have neither this API nor CUDA settings. Do not
+    monkey-patch those revisions; use F5TTS directly with the same parameters.
+    """
+    t0 = time.perf_counter()
+    _seed_rngs()
+    torch = importlib.import_module("torch")
+    if F5_CUDA_DEVICE.startswith("cuda"):
+        torch.cuda.synchronize(F5_CUDA_DEVICE)
+    try:
+        service = importlib.import_module("app.services.tts")
+    except ImportError:
+        # A standalone benchmark need not have the full web application stack.
+        service = None
+    shared = getattr(service, "_synthesize_f5_cuda_local_sync", None)
+    if shared is not None:
+        for key, value in {
+            "model": F5_CUDA_MODEL, "device": F5_CUDA_DEVICE,
+            "nfe_step": F5_CUDA_NFE_STEP, "cfg_strength": F5_CUDA_CFG_STRENGTH,
+            "speed": F5_CUDA_SPEED, "ref_audio_path": F5_CUDA_REF_AUDIO_PATH,
+            "ref_audio_text": F5_CUDA_REF_AUDIO_TEXT, "seed": F5_CUDA_SEED,
+        }.items():
+            setattr(service.settings, f"f5_cuda_{key}", value)
+        pcm = np.asarray(shared(text, voice=F5_VOICE, language="en-US", options=None),
+                         dtype=np.float32)
+        audio = _pcm_float_to_wav_bytes(pcm, PIPER_SAMPLE_RATE)
+    else:
+        audio = _synthesize_f5_cuda_direct(text)
+    if F5_CUDA_DEVICE.startswith("cuda"):
+        torch.cuda.synchronize(F5_CUDA_DEVICE)
+    return audio, (time.perf_counter() - t0) * 1000.0
+
+
+def _synthesize_f5_cuda_direct(text: str) -> bytes:
+    """Standalone implementation for application versions without a CUDA API."""
     engine = _f5_cuda_engine()
 
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp_wav:
-        t0 = time.perf_counter()
         wav, sample_rate, _spec = engine.infer(
             ref_file=F5_CUDA_REF_AUDIO_PATH,
             ref_text=F5_CUDA_REF_AUDIO_TEXT,
@@ -491,9 +552,9 @@ def synthesize_f5_cuda_local(text: str) -> tuple[bytes, float]:
             nfe_step=F5_CUDA_NFE_STEP,
             cfg_strength=F5_CUDA_CFG_STRENGTH,
             speed=F5_CUDA_SPEED,
+            seed=F5_CUDA_SEED,
             file_wave=tmp_wav.name,
         )
-        latency_ms = (time.perf_counter() - t0) * 1000.0
 
         tmp_wav.seek(0)
         wav_bytes = tmp_wav.read()
@@ -504,7 +565,7 @@ def synthesize_f5_cuda_local(text: str) -> tuple[bytes, float]:
 
     if not wav_bytes:
         raise RuntimeError("local f5-tts CUDA produced empty WAV output")
-    return wav_bytes, latency_ms
+    return wav_bytes
 
 
 # ── check f5 availability ─────────────────────────────────────────────────────
@@ -520,7 +581,8 @@ def probe_f5_mlx_health() -> tuple[bool, str]:
 def probe_f5_http_health() -> tuple[bool, str]:
     """Return (available, note). Check F5-TTS HTTP endpoint."""
     try:
-        r = httpx.post(F5_ENDPOINT, json={"text": "test", "voice": F5_VOICE}, timeout=1.0)
+        # A non-synthesizing probe must not consume the first-use measurement.
+        r = httpx.get(F5_ENDPOINT, timeout=1.0)
         if r.status_code < 500:
             return True, f"F5-TTS HTTP service at {F5_ENDPOINT}"
     except Exception:
@@ -546,8 +608,33 @@ def probe_f5_cuda_local_health(cuda_report: dict[str, Any]) -> tuple[bool, str]:
 
 
 # ── main benchmark loop ───────────────────────────────────────────────────────
+def _measure_phase(report: BenchmarkReport, backend: str, synthesize, phase: str) -> None:
+    """Time the whole first use (including imports/load), never just inference."""
+    start = time.perf_counter()
+    try:
+        audio, _ = synthesize(WARMUP_TEXT)
+        report.add(SynthesisResult(
+            backend, "first_use", -1, (time.perf_counter() - start) * 1000,
+            len(audio), True, phase=phase,
+        ))
+    except Exception as exc:
+        report.add(SynthesisResult(
+            backend, "first_use", -1, (time.perf_counter() - start) * 1000,
+            None, False, str(exc), phase=phase,
+        ))
+
+
+def _save_report(report: BenchmarkReport) -> None:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    path = RESULTS_DIR / f"TTS_benchmark_raw_{report.timestamp_utc}.json"
+    with path.open("w", encoding="utf-8") as output:
+        json.dump(asdict(report), output, indent=2)
+
+
 def run_benchmark() -> BenchmarkReport:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if BENCHMARK_RUNS < 1:
+        raise ValueError("BENCHMARK_RUNS must be positive")
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     report = BenchmarkReport(
         timestamp_utc=ts,
         piper_model=PIPER_MODEL_PATH,
@@ -556,15 +643,33 @@ def run_benchmark() -> BenchmarkReport:
         benchmark_runs=BENCHMARK_RUNS,
     )
 
-    # ── Piper warmup ──────────────────────────────────────────────────────────
-    print("── Piper warmup …", end=" ", flush=True)
-    try:
-        _piper_voice()
-        synthesize_piper(WARMUP_TEXT)
-        print("ok")
-    except Exception as exc:
-        print(f"FAILED: {exc}")
-        sys.exit(1)
+    report.config = {
+        "seed": F5_CUDA_SEED, "results_dir": str(RESULTS_DIR),
+        "passages": PASSAGES, "warmup_text": WARMUP_TEXT,
+        "cold_scope": "process first use; HTTP excludes remote server initialization",
+        "piper_model": PIPER_MODEL_PATH,
+        "piper_options": {"length_scale": 1.0, "noise_scale": 0.0, "noise_w_scale": 0.0},
+        "f5_cuda": {
+            "model": F5_CUDA_MODEL, "device": F5_CUDA_DEVICE,
+            "nfe_step": F5_CUDA_NFE_STEP, "cfg_strength": F5_CUDA_CFG_STRENGTH,
+            "speed": F5_CUDA_SPEED, "seed": F5_CUDA_SEED,
+            "ref_audio_path": F5_CUDA_REF_AUDIO_PATH,
+            "ref_audio_text": F5_CUDA_REF_AUDIO_TEXT,
+        },
+        "f5_mlx": {"model": F5_MLX_MODEL, "steps": F5_MLX_STEPS,
+                   "ref_audio_path": F5_MLX_REF_AUDIO_PATH,
+                   "ref_audio_text": F5_MLX_REF_AUDIO_TEXT},
+        "f5_http": {"endpoint": F5_ENDPOINT, "timeout_s": F5_TIMEOUT_S,
+                    "seed_enforcement": "server-dependent"},
+    }
+    # Piper must be measured before reference preparation or spoken labels load it.
+    _measure_phase(report, "piper", synthesize_piper, "cold")
+    _measure_phase(report, "piper", synthesize_piper, "warmup")
+    prepare_reference_audio()
+    report.config["reference_sha256"] = {
+        path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        for path in {F5_MLX_REF_AUDIO_PATH, F5_CUDA_REF_AUDIO_PATH}
+    }
 
     # ── F5-TTS availability probes ────────────────────────────────────────────
     cuda_report = run_cuda_compatibility_check()
@@ -593,6 +698,24 @@ def run_benchmark() -> BenchmarkReport:
         if f5_cuda_available
         else (f5_mlx_probe_note if f5_mlx_available else f5_http_probe_note)
     )
+
+    report.config.update({
+        "cuda_compatibility": cuda_report,
+        "f5_any_available": f5_available, "f5_any_probe_note": f5_probe_note,
+        "availability": {
+            "f5_cuda_local": {"available": f5_cuda_available, "note": f5_cuda_probe_note},
+            "f5_mlx": {"available": f5_mlx_available, "note": f5_mlx_probe_note},
+            "f5": {"available": f5_http_available, "note": f5_http_probe_note},
+        },
+    })
+    for backend, available, synthesize in (
+        ("f5_cuda_local", f5_cuda_available, synthesize_f5_cuda_local),
+        ("f5_mlx", f5_mlx_available, synthesize_f5_mlx),
+        ("f5", f5_http_available, synthesize_f5),
+    ):
+        if available:
+            _measure_phase(report, backend, synthesize, "cold")
+            _measure_phase(report, backend, synthesize, "warmup")
 
     # ── Benchmark runs ────────────────────────────────────────────────────────
     for passage in PASSAGES:
@@ -723,32 +846,8 @@ def run_benchmark() -> BenchmarkReport:
 
     report.summarise()
 
-    # save raw JSON
-    raw_path = RESULTS_DIR / f"TTS_benchmark_raw_{ts}.json"
-    with open(raw_path, "w") as fh:
-        json.dump(
-            {
-                "timestamp_utc": report.timestamp_utc,
-                "piper_model": report.piper_model,
-                "f5_endpoint": report.f5_endpoint,
-                "f5_voice": report.f5_voice,
-                "benchmark_runs": report.benchmark_runs,
-                "f5_any_available": f5_available,
-                "f5_any_probe_note": f5_probe_note,
-                "cuda_compatibility": cuda_report,
-                "f5_cuda_available": f5_cuda_available,
-                "f5_cuda_probe_note": f5_cuda_probe_note,
-                "f5_mlx_available": f5_mlx_available,
-                "f5_mlx_probe_note": f5_mlx_probe_note,
-                "f5_http_available": f5_http_available,
-                "f5_http_probe_note": f5_http_probe_note,
-                "summary": report.summary,
-                "results": [asdict(r) for r in report.results],
-            },
-            fh,
-            indent=2,
-        )
-    print(f"\n── Raw results saved → {raw_path.name}")
+    _save_report(report)
+    print(f"\n── Raw results saved → TTS_benchmark_raw_{ts}.json")
 
     # print summary table
     print("\n── Summary ──")

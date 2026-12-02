@@ -1,8 +1,4 @@
-"""LLM service backed by Ollama for harm-reduction response generation.
-
-Ollama exposes a local OpenAI-compatible API.  All inference runs on-device;
-no data is sent to external servers.  See https://ollama.com for setup.
-"""
+"""Provider-independent harm-reduction response generation (Ollama by default)."""
 
 from __future__ import annotations
 
@@ -14,6 +10,7 @@ from typing import AsyncIterator, Optional
 import httpx
 
 from app.core.config import settings
+from app.services.gpu_telemetry import track
 from app.services.llm_backends import get_backend, llm_timeout_seconds
 from app.services import rag
 from app.services import transfer_services
@@ -166,12 +163,13 @@ class TurnConstruction:
     rag_used: bool
 
 
+@track("llm")
 async def generate(
     messages: list[dict],
     strategy: Optional[str] = None,
     rag_allowed: Optional[bool] = None,
 ) -> str:
-    """Send *messages* to Ollama and return the assistant reply as a string."""
+    """Send *messages* to the configured provider and return the assistant reply."""
     turn = await _construct_turn(messages, strategy=strategy, rag_allowed=rag_allowed)
     backend = get_backend(settings.llm_provider)
     payload = backend.payload(turn.messages, stream=False)
@@ -192,7 +190,7 @@ async def generate_stream(
     strategy: Optional[str] = None,
     rag_allowed: Optional[bool] = None,
 ) -> AsyncIterator[str]:
-    """Stream response tokens from Ollama one chunk at a time."""
+    """Stream response tokens from the configured provider one chunk at a time."""
     turn = await _construct_turn(messages, strategy=strategy, rag_allowed=rag_allowed)
     backend = get_backend(settings.llm_provider)
     payload = backend.payload(turn.messages, stream=True)

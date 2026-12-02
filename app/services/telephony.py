@@ -51,7 +51,9 @@ from app.services import llm, stt, tts
 from app.services import turn_strategy
 from app.services import waiting_audio
 from app.services import transfer_services
+from app.services import telephony_security
 from app.services.stt_confidence import LowConfidenceHandler
+from app.services.gpu_telemetry import track
 from app.services.tts import PIPER_SAMPLE_RATE
 from app.services.vad import StreamingSpeechDetector, silero_vad_available
 
@@ -162,6 +164,8 @@ class CallSession:
         self._stt_backend_sticky: Optional[stt.STTBackendName] = None
         self._tts_synthesizer = tts.build_session_synthesizer()
         self._active_turn_task: Optional[asyncio.Task] = None
+        self._background_tasks: set[asyncio.Task] = set()
+        self._closed = False
         # Low-confidence confirmation state
         self._in_confirmation_flow: bool = False
         self._confirmation_retry_count: int = 0
@@ -208,6 +212,7 @@ class CallSession:
 
     # ── Public entry point ────────────────────────────────────────────────────
 
+    @track("call")
     async def handle(self) -> None:
         """Consume Twilio WebSocket messages for the duration of the call."""
         async for raw in self._ws.iter_text():
@@ -243,6 +248,10 @@ class CallSession:
 
     async def _on_media(self, payload_b64: str) -> None:
         chunk = base64.b64decode(payload_b64)
+        await self._on_audio_chunk(chunk)
+
+    async def _on_audio_chunk(self, chunk: bytes) -> None:
+        """Provider-independent ulaw/8 kHz input to the existing turn pipeline."""
         if self._speech_detector is None:
             if settings.turn_interrupt_enabled and self._processing:
                 pcm8k = mulaw_to_pcm16(chunk)
@@ -280,14 +289,43 @@ class CallSession:
         )
 
     def _schedule_turn(self) -> None:
-        if not self._processing and self._audio_buffer:
-            asyncio.ensure_future(self._process_buffered_turn())
+        if not self._closed and not self._processing and self._audio_buffer:
+            self._processing = True
+            self._spawn_task(self._process_buffered_turn())
 
     def _enqueue_turn(self, audio: np.ndarray) -> None:
+        if self._closed:
+            return
         if self._processing:
             self._pending_turns.append(audio)
             return
-        asyncio.ensure_future(self._process_audio_turn(audio))
+        self._processing = True
+        self._spawn_task(self._process_audio_turn(audio))
+
+    def _spawn_task(self, coroutine) -> None:
+        if self._closed:
+            coroutine.close()
+            return
+        task = asyncio.create_task(coroutine)
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
+
+    async def aclose(self) -> None:
+        """Discard queued audio and join turn tasks when a media adapter closes."""
+        self._closed = True
+        self._cancel_silence_timer()
+        self._pending_turns.clear()
+        self._audio_buffer.clear()
+        tasks = set(self._background_tasks)
+        if self._active_turn_task is not None:
+            tasks.add(self._active_turn_task)
+        if self._end_call_presence_task is not None:
+            tasks.add(self._end_call_presence_task)
+        tasks.discard(asyncio.current_task())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._background_tasks.clear()
 
     # ── Turn processing ───────────────────────────────────────────────────────
 
@@ -326,6 +364,7 @@ class CallSession:
                 self._active_turn_task = None
             self._finish_turn_processing()
 
+    @track("turn")
     async def _run_turn(self, audio: np.ndarray) -> None:
         turn_id = str(uuid4())
         self._turn_sequence += 1
@@ -856,7 +895,8 @@ class CallSession:
 
     def _cancel_end_call_presence_task(self) -> None:
         if self._end_call_presence_task is not None:
-            self._end_call_presence_task.cancel()
+            if self._end_call_presence_task is not asyncio.current_task():
+                self._end_call_presence_task.cancel()
             self._end_call_presence_task = None
 
     async def _run_end_call_presence_loop(self, language: str | None) -> None:
@@ -1089,9 +1129,10 @@ class CallSession:
 
     def _finish_turn_processing(self) -> None:
         self._processing = False
-        if self._pending_turns:
+        if self._pending_turns and not self._closed:
             next_audio = self._pending_turns.pop(0)
-            asyncio.ensure_future(self._process_audio_turn(next_audio))
+            self._processing = True
+            self._spawn_task(self._process_audio_turn(next_audio))
 
     async def _interrupt_current_turn(self, reason: str) -> None:
         task = self._active_turn_task
@@ -1222,7 +1263,7 @@ class CallSession:
                 )
             )
 
-        # Twilio Media Streams support marker events; Asterisk ExternalMedia does not.
+        # Native Asterisk media/marks are implemented by AsteriskCallSession.
         if self._transport_protocol == "twilio":
             await self._ws.send_text(
                 json.dumps(
@@ -1264,6 +1305,8 @@ class CallSession:
                 # direct. This only provides post-operator-hangup re-engagement.
                 scheme = "https"
                 action_url = f"{scheme}://{settings.public_host}/calls/transfer-completed"
+                if settings.telephony_sandbox_enabled:
+                    action_url = telephony_security.public_url("/calls/transfer-completed")
 
             twiml = build_transfer_twiml(
                 transfer.target_kind,
@@ -1430,6 +1473,7 @@ def build_transfer_twiml(
     metadata: Optional[dict[str, str]] = None,
     action_url: Optional[str] = None,
 ) -> str:
+    telephony_security.validate_destination(target_kind, target)
     normalized = _normalize_transfer_target(target_kind, target)
     metadata = metadata or {}
     _validate_transfer_target(normalized, metadata)
@@ -1441,7 +1485,8 @@ def build_transfer_twiml(
     if target_kind == "number" and metadata:
         if settings.transfer_metadata_mode == "strict":
             raise ValueError("metadata is not supported for number transfers in strict mode")
-        logger.info("Compatibility mode: PSTN transfer metadata retained in logs only: %s", metadata)
+        if not settings.telephony_sandbox_enabled:
+            logger.info("Compatibility mode: PSTN transfer metadata retained in logs only: %s", metadata)
 
     safe_announcement = escape(announcement.strip() or _default_transfer_announcement(target))
     destination = escape(sip_target if target_kind == "sip" else normalized)
@@ -1475,6 +1520,8 @@ def _normalize_transfer_target(target_kind: Literal["number", "sip"], target: st
 
 
 def _validate_transfer_target(target: str, metadata: dict[str, str]) -> None:
+    # Must precede the historical emergency shortcut and catalog/custom flags.
+    telephony_security.validate_destination("sip" if target.startswith("sip:") else "number", target)
     if target in {"911", "988"}:
         return
 
@@ -1544,7 +1591,26 @@ def _extract_sip_domain(sip_uri: str) -> str:
 
 
 def twilio_transfer_call_update(call_sid: str, twiml: str) -> None:
+    grant = None
+    reopen = False
+    if settings.telephony_sandbox_enabled:
+        grant, twiml, reopen = telephony_security.validate_call_update(call_sid, twiml)
     from twilio.rest import Client
 
-    client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
-    client.calls(call_sid).update(twiml=twiml)
+    try:
+        client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
+        if settings.telephony_sandbox_enabled:
+            # Provider-side total-call cap also covers ringing/transfer legs,
+            # while the local absolute deadline caps media/inference lifetime.
+            client.calls(call_sid).update(
+                twiml=twiml, time_limit=max(1, int(settings.telephony_call_timeout_s)),
+            )
+        else:
+            client.calls(call_sid).update(twiml=twiml)
+    except Exception:
+        if settings.telephony_sandbox_enabled:
+            raise ValueError("Sandbox provider update failed") from None
+        raise
+    if grant is not None:
+        with telephony_security.admission.lock:
+            grant.reopen_pending = reopen

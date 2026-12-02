@@ -1,0 +1,1073 @@
+{
+  "timestamp_utc": "2026-11-30T07:03:53.214935+00:00",
+  "model": "qwen2.5:1.5b",
+  "host": "Linux-6.12.85-061285-generic-x86_64-with-glibc2.39",
+  "ollama_version": {
+    "version": "0.40.19"
+  },
+  "model_metadata": {
+    "license": "\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright 2024 Alibaba Cloud\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.",
+    "modelfile": "# Modelfile generated by \"ollama show\"\n# To build a new Modelfile based on this, replace FROM with:\n# FROM qwen2.5:1.5b\n\nFROM /root/.ollama/models/blobs/sha256-183715c435899236895da3869489cc30ac241476b4971a20285b1a462818a5b4\nTEMPLATE \"\"\"{{- if .Messages }}\n{{- if or .System .Tools }}<|im_start|>system\n{{- if .System }}\n{{ .System }}\n{{- end }}\n{{- if .Tools }}\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{{- range .Tools }}\n{\"type\": \"function\", \"function\": {{ .Function }}}\n{{- end }}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>\n{{- end }}<|im_end|>\n{{ end }}\n{{- range $i, $_ := .Messages }}\n{{- $last := eq (len (slice $.Messages $i)) 1 -}}\n{{- if eq .Role \"user\" }}<|im_start|>user\n{{ .Content }}<|im_end|>\n{{ else if eq .Role \"assistant\" }}<|im_start|>assistant\n{{ if .Content }}{{ .Content }}\n{{- else if .ToolCalls }}<tool_call>\n{{ range .ToolCalls }}{\"name\": \"{{ .Function.Name }}\", \"arguments\": {{ .Function.Arguments }}}\n{{ end }}</tool_call>\n{{- end }}{{ if not $last }}<|im_end|>\n{{ end }}\n{{- else if eq .Role \"tool\" }}<|im_start|>user\n<tool_response>\n{{ .Content }}\n</tool_response><|im_end|>\n{{ end }}\n{{- if and (ne .Role \"assistant\") $last }}<|im_start|>assistant\n{{ end }}\n{{- end }}\n{{- else }}\n{{- if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}\"\"\"\nSYSTEM You are Qwen, created by Alibaba Cloud. You are a helpful assistant.\nLICENSE \"\"\"\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright 2024 Alibaba Cloud\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\"\"\"\n",
+    "template": "{{- if .Messages }}\n{{- if or .System .Tools }}<|im_start|>system\n{{- if .System }}\n{{ .System }}\n{{- end }}\n{{- if .Tools }}\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{{- range .Tools }}\n{\"type\": \"function\", \"function\": {{ .Function }}}\n{{- end }}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>\n{{- end }}<|im_end|>\n{{ end }}\n{{- range $i, $_ := .Messages }}\n{{- $last := eq (len (slice $.Messages $i)) 1 -}}\n{{- if eq .Role \"user\" }}<|im_start|>user\n{{ .Content }}<|im_end|>\n{{ else if eq .Role \"assistant\" }}<|im_start|>assistant\n{{ if .Content }}{{ .Content }}\n{{- else if .ToolCalls }}<tool_call>\n{{ range .ToolCalls }}{\"name\": \"{{ .Function.Name }}\", \"arguments\": {{ .Function.Arguments }}}\n{{ end }}</tool_call>\n{{- end }}{{ if not $last }}<|im_end|>\n{{ end }}\n{{- else if eq .Role \"tool\" }}<|im_start|>user\n<tool_response>\n{{ .Content }}\n</tool_response><|im_end|>\n{{ end }}\n{{- if and (ne .Role \"assistant\") $last }}<|im_start|>assistant\n{{ end }}\n{{- end }}\n{{- else }}\n{{- if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}",
+    "system": "You are Qwen, created by Alibaba Cloud. You are a helpful assistant.",
+    "template_source": "go_template",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameter_size": "1.5B",
+      "quantization_level": "Q4_K_M"
+    },
+    "model_info": {
+      "general.architecture": "qwen2",
+      "general.base_model.0.name": "Qwen2.5 1.5B",
+      "general.base_model.0.organization": "Qwen",
+      "general.base_model.0.repo_url": "https://huggingface.co/Qwen/Qwen2.5-1.5B",
+      "general.base_model.count": 1,
+      "general.basename": "Qwen2.5",
+      "general.file_type": 15,
+      "general.finetune": "Instruct",
+      "general.languages": [
+        "en"
+      ],
+      "general.license": "apache-2.0",
+      "general.license.link": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/main/LICENSE",
+      "general.parameter_count": 1543714304,
+      "general.quantization_version": 2,
+      "general.size_label": "1.5B",
+      "general.tags": [
+        "chat",
+        "text-generation"
+      ],
+      "general.type": "model",
+      "qwen2.attention.head_count": 12,
+      "qwen2.attention.head_count_kv": 2,
+      "qwen2.attention.layer_norm_rms_epsilon": 1e-06,
+      "qwen2.block_count": 28,
+      "qwen2.context_length": 32768,
+      "qwen2.embedding_length": 1536,
+      "qwen2.feed_forward_length": 8960,
+      "qwen2.rope.freq_base": 1000000,
+      "tokenizer.ggml.add_bos_token": false,
+      "tokenizer.ggml.bos_token_id": 151643,
+      "tokenizer.ggml.eos_token_id": 151645,
+      "tokenizer.ggml.merges": [],
+      "tokenizer.ggml.model": "gpt2",
+      "tokenizer.ggml.padding_token_id": 151643,
+      "tokenizer.ggml.pre": "qwen2",
+      "tokenizer.ggml.token_type": [],
+      "tokenizer.ggml.tokens": []
+    },
+    "capabilities": [
+      "completion",
+      "tools"
+    ],
+    "modified_at": "2026-11-30T07:00:02.312265091Z"
+  },
+  "model_tags": {
+    "models": [
+      {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "modified_at": "2026-11-30T07:00:02.312265091Z",
+        "size": 986061892,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 1536,
+          "runner": "ggml"
+        },
+        "capabilities": [
+          "completion",
+          "tools"
+        ]
+      },
+      {
+        "name": "issue4-cpu-smoke:latest",
+        "model": "issue4-cpu-smoke:latest",
+        "modified_at": "2026-11-30T04:14:41.993540385Z",
+        "size": 4140373766,
+        "digest": "009e2db594692486fc2aab1fe25fa595ef88ecff8ac7154c5ce52befcbc6c044",
+        "details": {
+          "parent_model": "issue4-kunoichi:latest",
+          "format": "gguf",
+          "family": "llama",
+          "families": [
+            "llama"
+          ],
+          "parameter_size": "7.2B",
+          "quantization_level": "Q4_K_S",
+          "context_length": 8192,
+          "embedding_length": 4096,
+          "runner": "llamacpp"
+        },
+        "capabilities": [
+          "completion"
+        ]
+      },
+      {
+        "name": "issue4-kunoichi:latest",
+        "model": "issue4-kunoichi:latest",
+        "modified_at": "2026-11-30T03:52:00.465885914Z",
+        "size": 4140373747,
+        "digest": "e30be293ce3897b03dc9b46e83185fed5f48132f83d34e6e04d8b234ae769144",
+        "details": {
+          "parent_model": "Kunoichi-DPO-v2-7B-Q4_K_S-imatrix.gguf",
+          "format": "gguf",
+          "family": "llama",
+          "families": [
+            "llama"
+          ],
+          "parameter_size": "7.2B",
+          "quantization_level": "Q4_K_S",
+          "context_length": 8192,
+          "embedding_length": 4096,
+          "runner": "llamacpp"
+        },
+        "capabilities": [
+          "completion"
+        ]
+      }
+    ]
+  },
+  "gpu_before": {
+    "devices": [
+      {
+        "index": "0",
+        "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+        "name": "NVIDIA GeForce RTX 2080 Ti",
+        "total_mib": 11264.0,
+        "used_mib": 607.0,
+        "utilization_pct": 36.0
+      }
+    ]
+  },
+  "telemetry_scope": "nvidia-smi samples the benchmark host, not a remote Ollama host; other processes may contribute",
+  "command": "/home/argus/Documents/Therfour/.venv/bin/python benchmarks/ollama_concurrency_benchmark.py --model-tag qwen2.5:1.5b --model-slug qwen2_5-1_5b-q4_k_m --gpu-layers 0,8,-1 --concurrency 1,2 --requests-per-worker 3 --num-predict 96 --num-ctx 2048 --representative-turns --latency-budget 10 --output-suffix issue5",
+  "latency_budget_s": 10.0,
+  "profiles": [
+    {
+      "requested_mode": "cpu",
+      "num_gpu": 0,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": 0
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 6.730390926000837,
+        "response_len": 243,
+        "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+        "done_reason": "stop",
+        "eval_count": 40,
+        "eval_duration_ns": 2358526000,
+        "load_duration_ns": 3462720501,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1112318934,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:14:00.062393708Z",
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1112318934,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:14:06.425464351Z",
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "cpu",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 1,
+        "requests_per_worker": 3,
+        "total_requests": 3,
+        "success": 3,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 6.363543212000877,
+        "throughput_rps": 0.47143547235482913,
+        "latency_min_s": 1.857217503999891,
+        "latency_p50_s": 2.044296531999862,
+        "latency_p95_s": 2.4186735262002004,
+        "latency_p99_s": 2.4519514812402305,
+        "latency_max_s": 2.460270970000238,
+        "latency_mean_s": 2.120595001999997
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 2.460270970000238,
+          "response_len": 243,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 40,
+          "eval_duration_ns": 2395259000,
+          "load_duration_ns": 912156,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 2.044296531999862,
+          "response_len": 76,
+          "response": "I'm here to help, so don't worry about it. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 22,
+          "eval_duration_ns": 1485784000,
+          "load_duration_ns": 1443911,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 1.857217503999891,
+          "response_len": 118,
+          "response": "The caller should search for local community centers or libraries, as they often offer support services and resources.",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 1290090000,
+          "load_duration_ns": 1033595,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 44,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 607.0,
+            "utilization_pct": 39.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    },
+    {
+      "requested_mode": "cpu",
+      "num_gpu": 0,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": 0
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 6.730390926000837,
+        "response_len": 243,
+        "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+        "done_reason": "stop",
+        "eval_count": 40,
+        "eval_duration_ns": 2358526000,
+        "load_duration_ns": 3462720501,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1112318934,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:14:00.062393708Z",
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1112318934,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:14:17.047938095Z",
+        "size_vram": 0,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "cpu",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 2,
+        "requests_per_worker": 3,
+        "total_requests": 6,
+        "success": 6,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 10.61621120900054,
+        "throughput_rps": 0.5651733826577541,
+        "latency_min_s": 1.4632629819998328,
+        "latency_p50_s": 3.871098347500265,
+        "latency_p95_s": 3.9629467977495096,
+        "latency_p99_s": 3.9648150843494023,
+        "latency_max_s": 3.9652821559993754,
+        "latency_mean_s": 3.320837033000013
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 1.4632629819998328,
+          "response_len": 84,
+          "response": "I'm here to help, let's see how we can assist you. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 24,
+          "eval_duration_ns": 1382220000,
+          "load_duration_ns": 2075667,
+          "error": ""
+        },
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 3.9559407229999124,
+          "response_len": 243,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 40,
+          "eval_duration_ns": 2429861000,
+          "load_duration_ns": 4653118,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 3.880942779000179,
+          "response_len": 118,
+          "response": "The caller should search for local community centers or libraries, as they often offer support services and resources.",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 1328557000,
+          "load_duration_ns": 589136,
+          "error": ""
+        },
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 3.8612539160003507,
+          "response_len": 243,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 40,
+          "eval_duration_ns": 2394949000,
+          "load_duration_ns": 2400021,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 3.9652821559993754,
+          "response_len": 84,
+          "response": "I'm here to help, let's see how we can assist you. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 24,
+          "eval_duration_ns": 1432031000,
+          "load_duration_ns": 1858202,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 2.7983396420004283,
+          "response_len": 118,
+          "response": "The caller should search for local community centers or libraries, as they often offer support services and resources.",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 1234225000,
+          "load_duration_ns": 1205475,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 71,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 607.0,
+            "utilization_pct": 37.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    },
+    {
+      "requested_mode": "partial",
+      "num_gpu": 8,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": 8
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 119.321339352,
+        "response_len": 252,
+        "response": "Harm reduction is about minimizing the negative effects of substances or behaviors that can lead to harm. It focuses on providing safer alternatives and support systems to help individuals safely reduce their substance use or engage in safer behaviors.",
+        "done_reason": "stop",
+        "eval_count": 43,
+        "eval_duration_ns": 28847374000,
+        "load_duration_ns": 40910696001,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 744080014,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:16.373875578Z",
+        "size_vram": 482093301,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 744080014,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:20.939467296Z",
+        "size_vram": 482093301,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "partial",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 1,
+        "requests_per_worker": 3,
+        "total_requests": 3,
+        "success": 3,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 4.565136851999341,
+        "throughput_rps": 0.6571544506242182,
+        "latency_min_s": 1.1264111829996182,
+        "latency_p50_s": 1.6403889879993585,
+        "latency_p95_s": 1.7818194060999302,
+        "latency_p99_s": 1.7943909988199813,
+        "latency_max_s": 1.7975338969999939,
+        "latency_mean_s": 1.5214446893329903
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 1.6403889879993585,
+          "response_len": 228,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those who struggle with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 38,
+          "eval_duration_ns": 1590029000,
+          "load_duration_ns": 666532,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 1.1264111829996182,
+          "response_len": 70,
+          "response": "I'm here to help, no need to worry! What specific support do you need?",
+          "done_reason": "stop",
+          "eval_count": 19,
+          "eval_duration_ns": 733374000,
+          "load_duration_ns": 1703620,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 1.7975338969999939,
+          "response_len": 153,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Check online directories or community boards for local support groups.",
+          "done_reason": "stop",
+          "eval_count": 28,
+          "eval_duration_ns": 1367376000,
+          "load_duration_ns": 654372,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 33,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1237.0,
+            "utilization_pct": 15.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    },
+    {
+      "requested_mode": "partial",
+      "num_gpu": 8,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": 8
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 119.321339352,
+        "response_len": 252,
+        "response": "Harm reduction is about minimizing the negative effects of substances or behaviors that can lead to harm. It focuses on providing safer alternatives and support systems to help individuals safely reduce their substance use or engage in safer behaviors.",
+        "done_reason": "stop",
+        "eval_count": 43,
+        "eval_duration_ns": 28847374000,
+        "load_duration_ns": 40910696001,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 744080014,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:16.373875578Z",
+        "size_vram": 482093301,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 744080014,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:29.555859Z",
+        "size_vram": 482093301,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "partial",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 2,
+        "requests_per_worker": 3,
+        "total_requests": 6,
+        "success": 6,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 8.613872591000472,
+        "throughput_rps": 0.6965508180685919,
+        "latency_min_s": 1.7363989220002622,
+        "latency_p50_s": 2.6868172555000456,
+        "latency_p95_s": 3.3081192795002607,
+        "latency_p99_s": 3.421160643100393,
+        "latency_max_s": 3.449420984000426,
+        "latency_mean_s": 2.6204089790001794
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 1.7363989220002622,
+          "response_len": 228,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those who struggle with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 38,
+          "eval_duration_ns": 1650056000,
+          "load_duration_ns": 1517717,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 2.884214165999765,
+          "response_len": 69,
+          "response": "I'm here to help, no need to worry! What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 20,
+          "eval_duration_ns": 1090133000,
+          "load_duration_ns": 2213561,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 2.8580527200001598,
+          "response_len": 194,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Visit the website of your city's government or community services department for a list of available resources.",
+          "done_reason": "stop",
+          "eval_count": 36,
+          "eval_duration_ns": 1643443000,
+          "load_duration_ns": 823259,
+          "error": ""
+        },
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 3.449420984000426,
+          "response_len": 228,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those who struggle with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 38,
+          "eval_duration_ns": 1668452000,
+          "load_duration_ns": 2947967,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 2.5155817909999314,
+          "response_len": 69,
+          "response": "I'm here to help, no need to worry! What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 20,
+          "eval_duration_ns": 727605000,
+          "load_duration_ns": 2159338,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 2.2787852910005313,
+          "response_len": 194,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Visit the website of your city's government or community services department for a list of available resources.",
+          "done_reason": "stop",
+          "eval_count": 36,
+          "eval_duration_ns": 1454575000,
+          "load_duration_ns": 585787,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 61,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1230.0,
+            "utilization_pct": 16.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    },
+    {
+      "requested_mode": "gpu",
+      "num_gpu": -1,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": -1
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 3.443419606000134,
+        "response_len": 243,
+        "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+        "done_reason": "stop",
+        "eval_count": 40,
+        "eval_duration_ns": 217846000,
+        "load_duration_ns": 3112422525,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1108565032,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:32.999619866Z",
+        "size_vram": 1108565032,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1108565032,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:33.51755937Z",
+        "size_vram": 1108565032,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "gpu",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 1,
+        "requests_per_worker": 3,
+        "total_requests": 3,
+        "success": 3,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 0.5124806690000696,
+        "throughput_rps": 5.853879339202144,
+        "latency_min_s": 0.12459176399988792,
+        "latency_p50_s": 0.183988761999899,
+        "latency_p95_s": 0.19995531189961185,
+        "latency_p99_s": 0.20137456077958632,
+        "latency_max_s": 0.20172937299957994,
+        "latency_mean_s": 0.17010329966645563
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 0.20172937299957994,
+          "response_len": 226,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those struggling with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 37,
+          "eval_duration_ns": 186626000,
+          "load_duration_ns": 4169477,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 0.12459176399988792,
+          "response_len": 72,
+          "response": "I'm here to help, let's talk about it. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 105894000,
+          "load_duration_ns": 560341,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 0.183988761999899,
+          "response_len": 174,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Contact the nearest community center or library to inquire about available support options.",
+          "done_reason": "stop",
+          "eval_count": 31,
+          "eval_duration_ns": 162845000,
+          "load_duration_ns": 1095596,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 4,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1835.0,
+            "utilization_pct": 58.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    },
+    {
+      "requested_mode": "gpu",
+      "num_gpu": -1,
+      "options": {
+        "temperature": 0,
+        "seed": 42,
+        "num_predict": 96,
+        "num_ctx": 2048,
+        "num_gpu": -1
+      },
+      "warmup": {
+        "ok": true,
+        "latency_s": 3.443419606000134,
+        "response_len": 243,
+        "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support systems to help people safely reduce their substance use or harmful behaviors.",
+        "done_reason": "stop",
+        "eval_count": 40,
+        "eval_duration_ns": 217846000,
+        "load_duration_ns": 3112422525,
+        "error": ""
+      },
+      "resident_after_warmup": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1108565032,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:32.999619866Z",
+        "size_vram": 1108565032,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "resident_after_run": {
+        "name": "qwen2.5:1.5b",
+        "model": "qwen2.5:1.5b",
+        "size": 1108565032,
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-30T07:16:34.509877291Z",
+        "size_vram": 1108565032,
+        "context_length": 2048,
+        "runner": "llamacpp"
+      },
+      "observed_mode": "gpu",
+      "offload_matches": true,
+      "metrics": {
+        "concurrency": 2,
+        "requests_per_worker": 3,
+        "total_requests": 6,
+        "success": 6,
+        "failures": 0,
+        "failure_rate": 0.0,
+        "elapsed_s": 0.9913960359999692,
+        "throughput_rps": 6.0520718079613,
+        "latency_min_s": 0.21009134799987805,
+        "latency_p50_s": 0.3028584239996235,
+        "latency_p95_s": 0.36309359325014157,
+        "latency_p99_s": 0.37197042185025564,
+        "latency_max_s": 0.3741896290002842,
+        "latency_mean_s": 0.3009992886665411
+      },
+      "errors": {},
+      "samples": [
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 0.21009134799987805,
+          "response_len": 226,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those struggling with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 37,
+          "eval_duration_ns": 189222000,
+          "load_duration_ns": 840273,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 0.3298054859997137,
+          "response_len": 72,
+          "response": "I'm here to help, let's talk about it. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 105546000,
+          "load_duration_ns": 1531895,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 0.2914886189992103,
+          "response_len": 175,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Contact the nearest community center or library to inquire about available support services.",
+          "done_reason": "stop",
+          "eval_count": 31,
+          "eval_duration_ns": 157670000,
+          "load_duration_ns": 1425195,
+          "error": ""
+        },
+        {
+          "prompt": "In at most two short sentences, explain harm reduction in a nonjudgmental way.",
+          "ok": true,
+          "latency_s": 0.3741896290002842,
+          "response_len": 226,
+          "response": "Harm reduction is about minimizing the negative impact of substances or behaviors on individuals and society. It focuses on providing safer alternatives and support for those struggling with substance use or harmful behaviors.",
+          "done_reason": "stop",
+          "eval_count": 37,
+          "eval_duration_ns": 187029000,
+          "load_duration_ns": 995401,
+          "error": ""
+        },
+        {
+          "prompt": "A caller says they are nervous about asking for support. Respond warmly in two short sentences and ask what help they want.",
+          "ok": true,
+          "latency_s": 0.31422822900003666,
+          "response_len": 72,
+          "response": "I'm here to help, let's talk about it. What kind of support do you need?",
+          "done_reason": "stop",
+          "eval_count": 21,
+          "eval_duration_ns": 103476000,
+          "load_duration_ns": 1045296,
+          "error": ""
+        },
+        {
+          "prompt": "A caller wants to find a local community support service. In two short sentences, explain a practical next step without inventing a phone number.",
+          "ok": true,
+          "latency_s": 0.28619242100012343,
+          "response_len": 175,
+          "response": "1. Search for local community centers or libraries that offer support services.\n2. Contact the nearest community center or library to inquire about available support services.",
+          "done_reason": "stop",
+          "eval_count": 31,
+          "eval_duration_ns": 158319000,
+          "load_duration_ns": 2443651,
+          "error": ""
+        }
+      ],
+      "gpu_during_generation": {
+        "sample_count": 8,
+        "peak_devices": [
+          {
+            "index": "0",
+            "uuid": "GPU-3277ff4e-f21f-eef4-24af-0d291568e8c5",
+            "name": "NVIDIA GeForce RTX 2080 Ti",
+            "total_mib": 11264.0,
+            "used_mib": 1910.0,
+            "utilization_pct": 83.0
+          }
+        ],
+        "errors": []
+      },
+      "latency_and_offload_pass": true
+    }
+  ]
+}

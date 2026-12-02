@@ -7,6 +7,23 @@ This document evaluates readiness for running Therfour benchmark workflows (with
 
 Evaluation date: **2026-05-03**
 
+> Scope note (2026-11-30): G4 readiness here applies to the existing F5 / Whisper
+> benchmark stack, **not NVIDIA Speech NIM**. T4 is compute capability 7.5 and
+> fails current ASR NIM's >=8.0 gate. For issue #13's us-east-2 G6 recommendation,
+> observed account quotas/prices, entitlement gates, and pre-telephony audio
+> verification, see [NeMo / NIM evaluation](NeMo-NIM-evaluation.md).
+>
+> Issue #14 is a separate **LLM NIM** assessment: the selected Llama 3.1 8B
+> candidate needs at least 24 GB GPU memory and lists L40S as verified hardware.
+> Prefer an isolated Ohio `g6e.2xlarge`, not the Speech NIM L4 sizing above.
+> See [LLM NIM evaluation](NIM-LLM-evaluation.md) for measured local limitations,
+> current Ohio prices/quotas, licensing gates, and text-first validation.
+>
+> Deployment update: one shared `g6e.2xlarge` with encrypted 300 GiB gp3 has
+> now been provisioned for issues #11/#13/#14. See the
+> [runtime record](EC2-NIM-runtime.md) for actual hardware, private management,
+> automatic stop, and remaining model/license gates.
+
 ## Scope and assumptions
 
 - "End-to-end benchmark" in this context means running the repository benchmark harnesses locally on the instance, including the current CUDA-enabled TTS comparison flow in `benchmarks/tts_comparison_benchmark.py`.

@@ -19,6 +19,34 @@ models/llm/DeepSeek-R1-Distill-Qwen-7B-Uncensored-Reasoner.i1-Q4_K_S.gguf
 models/llm/Kunoichi-DPO-v2-7B-Q4_K_S-imatrix.gguf
 models/**/*.onnx
 models/**/*.onnx.json
+models/**/*.plan
+models/piper/tensorrt/
 benchmarks/results/
+!benchmarks/results/
+benchmarks/results/*
+# Reviewed synthetic Issue #5 evidence only; keep caller/runtime reports ignored.
+!benchmarks/results/ollama_offload_qwen2_5-1_5b-q4_k_m_issue5*.json
+!benchmarks/results/ollama_offload_qwen2_5-1_5b-q4_k_m_issue5*.md
+# Reviewed synthetic Whisper CPU/CUDA evidence (no caller audio).
+!benchmarks/results/whisper_device_issue6.json
+!benchmarks/results/whisper_device_issue6.md
+# Reviewed synthetic Issue #12 numeric report only; no engines or audio.
+!benchmarks/results/piper_tensorrt_issue12.json
+!benchmarks/results/piper_tensorrt_issue12.md
+# Reviewed synthetic, stage-separated Issue #9 evidence (no caller audio/model files).
+!benchmarks/results/inference_issue9.json
+!benchmarks/results/inference_issue9.csv
+!benchmarks/results/inference_issue9.md
+# Reviewed numeric-only Issue #10 evidence; keep all raw runtime captures ignored.
+!benchmarks/results/gpu_telemetry_issue10.json
 third_party/audio_quality_testing_samples/
 
+.VSCodeCounter/2026-07-17_03-12-28/details.md
+.VSCodeCounter/2026-07-17_03-12-28/diff-details.md
+.VSCodeCounter/2026-07-17_03-12-28/diff.csv
+.VSCodeCounter/2026-07-17_03-12-28/diff.md
+.VSCodeCounter/2026-07-17_03-12-28/diff.txt
+.VSCodeCounter/2026-07-17_03-12-28/results.csv
+.VSCodeCounter/2026-07-17_03-12-28/results.json
+.VSCodeCounter/2026-07-17_03-12-28/results.md
+.VSCodeCounter/2026-07-17_03-12-28/results.txt

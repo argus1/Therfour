@@ -1,0 +1,37 @@
+{
+  "scope": "Synthetic local audio, real STT/LLM/TTS; no PSTN validation or caller content",
+  "gpu": {"index": 0, "name": "NVIDIA GeForce RTX 2080 Ti", "driver": "595.99.02"},
+  "dcgm": {"executables_present": false, "service_active": false, "port_5555_listening": false},
+  "source": "nvidia-smi",
+  "interval_s": 1,
+  "baseline": {"samples": 6, "mean_query_ms": 39.25683333333333, "max_query_ms": 58.479},
+  "call": {
+    "completed_turns": 2,
+    "samples": 79,
+    "all_samples_status_ok": true,
+    "peak_utilization_pct": 79,
+    "peak_memory_used_mib": 2997,
+    "peak_temperature_c": 47,
+    "mean_query_ms": 30.244518987341774,
+    "max_query_ms": 73.243,
+    "phases_seen_active": ["call", "turn", "stt", "llm", "tts"],
+    "completed_counts": {"call": 1, "turn": 2, "stt": 2, "llm": 2, "tts": 4},
+    "cold_turn_latency_s": [63.743, 8.289],
+    "ecc_support": "unavailable; health limited, not healthy"
+  },
+  "overhead": {
+    "warmup_calls_excluded": 1,
+    "pairs": 4,
+    "turns_per_condition": 8,
+    "alternating_order": true,
+    "off_turn_latency_s": [7.99, 7.931, 7.674, 7.585, 7.473, 7.797, 7.616, 7.718],
+    "on_turn_latency_s": [8.364, 7.965, 9.127, 7.966, 7.991, 7.681, 7.843, 7.796],
+    "off_median_s": 7.696,
+    "on_median_s": 7.9655,
+    "median_change_pct": 3.501819126819128,
+    "predeclared_limit_pct": 5,
+    "within_limit": true
+  },
+  "privacy": {"fixed_schema_audit": true, "file_mode": "0600", "caller_content_present": false},
+  "regressions": {"passed": 639, "deselected_known_baseline": 1}
+}

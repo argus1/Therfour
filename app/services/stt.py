@@ -3,25 +3,30 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import logging
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from threading import RLock
 from typing import Literal, Optional
 
+import ctranslate2
 import numpy as np
 from faster_whisper import WhisperModel
 
 from app.core.config import settings
 from app.models.schemas import TranscriptionResult
+from app.services.gpu_telemetry import track
+from app.services.whisper_runtime import select_compute_type
 
 logger = logging.getLogger(__name__)
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt")
 
-STTBackendName = Literal["whisper", "sherpa"]
+STTBackendName = Literal["whisper", "sherpa", "riva"]
 
 
 # ---------------------------------------------------------------------------
@@ -69,20 +74,34 @@ class _WhisperBackend(STTBackend):
 
     def __init__(self) -> None:
         self._model: Optional[WhisperModel] = None
+        self._device: Optional[str] = None
+        self._compute_type: Optional[str] = None
+        self._cpu_fallback_used = False
+        # A failed GPU model must not be replaced while another call uses it.
+        self._lock = RLock()
 
     def _load(self) -> WhisperModel:
         if self._model is None:
+            requested_device = settings.whisper_device
+            self._device = "cpu" if self._cpu_fallback_used else requested_device
+            if self._device == "auto":
+                # Set CUDA first so detection errors also enter the CPU retry.
+                self._device = "cuda"
+                if ctranslate2.get_cuda_device_count() == 0:
+                    self._device = "cpu"
+            requested_compute = "int8" if self._cpu_fallback_used else settings.whisper_compute_type
+            self._compute_type = select_compute_type(self._device, requested_compute)
             logger.info(
-                "Loading Whisper model '%s' on %s …",
+                "Loading Whisper model '%s': device=%s compute_type=%s (requested=%s/%s)",
                 settings.whisper_model,
-                settings.whisper_device,
+                self._device, self._compute_type, requested_device, settings.whisper_compute_type,
             )
             self._model = WhisperModel(
                 settings.whisper_model,
-                device=settings.whisper_device,
-                compute_type=settings.whisper_compute_type,
+                device=self._device,
+                compute_type=self._compute_type,
             )
-            logger.info("Whisper model ready")
+            logger.info("Whisper model ready: device=%s compute_type=%s", self._device, self._compute_type)
         return self._model
 
     def _build_attempts(self, language: Optional[str]) -> list[_DecodeAttempt]:
@@ -128,7 +147,31 @@ class _WhisperBackend(STTBackend):
         )
 
     def transcribe(self, audio: np.ndarray, language: Optional[str]) -> TranscriptionResult:
-        model = self._load()
+        with self._lock:
+            for execution in range(2):
+                try:
+                    result = self._decode(audio, language, self._load())
+                    if self._cpu_fallback_used:
+                        result = result.model_copy(update={"fallback_used": True})
+                    return result
+                except (RuntimeError, OSError) as exc:
+                    if self._device != "cuda" or execution != 0:
+                        raise
+                    logger.warning(
+                        "Whisper CUDA initialization/inference failed (%s: %s); "
+                        "falling back to CPU with a supported INT8/FP32 compute type",
+                        type(exc).__name__, exc,
+                    )
+                    self._model = None
+                    self._cpu_fallback_used = True
+                # Leave the exception scope before releasing memory and retrying:
+                # the traceback can retain the failing CUDA model/generator.
+                gc.collect()
+        raise RuntimeError("Whisper execution retry exhausted")
+
+    def _decode(
+        self, audio: np.ndarray, language: Optional[str], model: WhisperModel,
+    ) -> TranscriptionResult:
         best_result: Optional[TranscriptionResult] = None
         last_error: Optional[Exception] = None
         audio_duration_s = len(audio) / settings.audio_sample_rate_whisper
@@ -143,12 +186,15 @@ class _WhisperBackend(STTBackend):
                     vad_parameters={"min_silence_duration_ms": 500},
                     condition_on_previous_text=False,
                 )
+                # faster-whisper executes CUDA work lazily while iterating.
+                text = " ".join(seg.text.strip() for seg in segments).strip()
             except Exception as exc:
+                if self._device == "cuda" and isinstance(exc, (RuntimeError, OSError)):
+                    raise
                 last_error = exc
                 logger.warning("Whisper decode attempt failed (fallback=%s)", attempt.fallback_used)
                 continue
 
-            text = " ".join(seg.text.strip() for seg in segments).strip()
             result = self._make_result(
                 text, info, fallback_used=attempt.fallback_used, audio_duration_s=audio_duration_s
             )
@@ -265,6 +311,31 @@ class _SherpaBackend(STTBackend):
 # Backend registry & selection
 # ---------------------------------------------------------------------------
 
+class _RivaBackend(STTBackend):
+    """External Riva ASR; selection is explicit and failure uses the old stack."""
+
+    def transcribe(self, audio: np.ndarray, language: Optional[str]) -> TranscriptionResult:
+        from app.services import riva
+
+        text, detected_language, confidence = riva.recognize(audio, language)
+        quality = _quality_score(text)
+        failure = ""
+        if not text:
+            failure = "no_speech"
+        elif len(text) < settings.stt_min_text_characters or quality < settings.stt_min_quality_score:
+            failure = "low_quality"
+        return TranscriptionResult(
+            text="" if failure else text,
+            language=detected_language,
+            confidence=confidence,
+            language_confidence=0.0,
+            transcript_quality_score=quality,
+            backend_name="riva",
+            failure_reason=failure,
+            audio_duration_s=len(audio) / settings.audio_sample_rate_whisper,
+        )
+
+
 _whisper_backend: Optional[_WhisperBackend] = None
 _sherpa_backend: Optional[_SherpaBackend] = None
 
@@ -293,6 +364,18 @@ def _transcribe(
     preferred_backend: Optional[STTBackendName],
 ) -> TranscriptionResult:
     primary = (preferred_backend or settings.stt_primary_backend).lower()
+
+    if primary == "riva":
+        try:
+            result = _RivaBackend().transcribe(audio, language)
+            if not result.failure_reason:
+                return result
+        except Exception as exc:
+            # Do not log transcripts, endpoint credentials, or raw RPC details.
+            logger.warning("Riva ASR failed (%s); using existing STT stack", type(exc).__name__)
+        # Explicit Whisper prevents recursion even when configured primary=Riva.
+        result = _transcribe(audio, language, "whisper")
+        return result.model_copy(update={"fallback_used": True})
 
     if primary == "sherpa":
         return _get_sherpa_backend().transcribe(audio, language)
@@ -327,6 +410,7 @@ def _transcribe(
     return result
 
 
+@track("stt")
 async def transcribe(
     audio: np.ndarray,
     language: Optional[str] = None,
