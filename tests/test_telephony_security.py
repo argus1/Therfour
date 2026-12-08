@@ -78,6 +78,8 @@ def sandbox(monkeypatch):
         "telephony_call_timeout_s": 300, "telephony_start_timeout_s": 10,
         "telephony_max_frame_bytes": 16384, "telephony_max_audio_bytes": 6400,
         "telephony_max_body_bytes": 16384,
+        # Generous so multi-step protocol tests are not throttled; limiter tests override.
+        "telephony_rate_per_minute": 60, "telephony_rate_burst": 10,
         "transfer_services_enabled": False, "transfer_allow_custom_targets": True,
         "transfer_allowed_numbers": TARGET,
     }
@@ -230,6 +232,51 @@ def test_one_call_cap_and_safe_webhook_retry(sandbox):
     first = admit(client)
     assert admit(client) == first
     assert post(client, params=form(CallSid="CA" + "d" * 32)).status_code == 409
+
+
+@pytest.fixture
+def limited(sandbox, monkeypatch):
+    monkeypatch.setattr(settings, "telephony_rate_per_minute", 10)
+    monkeypatch.setattr(settings, "telephony_rate_burst", 5)
+    return sandbox
+
+
+def test_rate_limit_burst_then_refill_before_authentication(limited, monkeypatch):
+    client, _ = limited
+    clock = [1000.0]
+    monkeypatch.setattr(security.time, "monotonic", lambda: clock[0])
+    unsigned = {"content-type": "application/x-www-form-urlencoded"}
+    statuses = [client.post("/calls/inbound", content="", headers=unsigned).status_code for _ in range(7)]
+    # Burst of 5 reaches signature checking (403); the rest are limited before it.
+    assert statuses == [403] * 5 + [429] * 2
+    clock[0] += 6  # 10/minute refills one token every 6 seconds.
+    assert client.post("/calls/inbound", content="", headers=unsigned).status_code == 403
+    assert client.post("/calls/inbound", content="", headers=unsigned).status_code == 429
+
+
+def test_rate_limit_is_per_source_and_bounded(limited):
+    for _ in range(5):
+        security.admission.rate_limit("203.0.113.1")
+    with pytest.raises(HTTPException) as exc:
+        security.admission.rate_limit("203.0.113.1")
+    assert exc.value.status_code == 429
+    security.admission.rate_limit("203.0.113.2")  # Another source is unaffected.
+    for index in range(1022):
+        security.admission.rate_limit(f"198.51.100.{index}")
+    with pytest.raises(HTTPException) as exc:  # Table full of limited/active sources: fail closed.
+        security.admission.rate_limit("192.0.2.1")
+    assert exc.value.status_code == 429
+    assert len(security.admission.buckets) <= 1024
+
+
+def test_rate_limited_upgrade_rejected_before_session(limited):
+    client, sessions = limited
+    for _ in range(5):
+        security.admission.rate_limit("testclient")
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/calls/stream", headers=ws_headers()):
+            pytest.fail("Rate-limited upgrade accepted")
+    assert not sessions
 
 
 @pytest.mark.parametrize("bad_url", ["http://voice.example.test/calls/inbound",

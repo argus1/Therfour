@@ -56,6 +56,12 @@ def public_url(path: str, *, websocket: bool = False) -> str:
     return ("wss" + origin[5:] if websocket else origin) + path
 
 
+def limit_source(connection) -> None:
+    # No proxy-header trust: behind a tunnel this is the tunnel peer, i.e. a shared cap.
+    client = connection.client
+    admission.rate_limit(client.host if client else "unknown")
+
+
 def verify_signature(connection, params=None) -> None:
     if not settings.twilio_account_sid or not settings.twilio_auth_token:
         deny(503)
@@ -130,6 +136,26 @@ class Admission:
         # Bounded replay protection for this process lifetime. When full, refuse
         # new calls rather than evicting old identities and enabling replays.
         self.seen_calls: set[str] = set()
+        # source -> (tokens, last_seen monotonic); bounded, never evicts active limits.
+        self.buckets: dict[str, tuple[float, float]] = {}
+
+    def rate_limit(self, source: str) -> None:
+        """Token bucket per source; runs before any body read or signature work."""
+        now = time.monotonic()
+        burst = float(settings.telephony_rate_burst)
+        refill = settings.telephony_rate_per_minute / 60
+        with self.lock:
+            tokens, last = self.buckets.get(source, (burst, now))
+            tokens = min(burst, tokens + (now - last) * refill)
+            if source not in self.buckets and len(self.buckets) >= 1024:
+                self.buckets = {key: (t, seen) for key, (t, seen) in self.buckets.items()
+                                if t + (now - seen) * refill < burst}
+                if len(self.buckets) >= 1024:
+                    deny(429)
+            if tokens < 1:
+                self.buckets[source] = (tokens, now)
+                deny(429)
+            self.buckets[source] = (tokens - 1, now)
 
     def _current(self) -> CallGrant | None:
         grant = self.grant

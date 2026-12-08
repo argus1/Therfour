@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     telephony_max_frame_bytes: int = Field(default=16384, ge=1024, le=65536)
     telephony_max_audio_bytes: int = Field(default=6400, ge=160, le=8000)
     telephony_max_body_bytes: int = Field(default=16384, ge=1024, le=65536)
+    # Per-source token bucket for sandbox entry points (refill/minute, burst capacity).
+    telephony_rate_per_minute: int = Field(default=10, ge=1, le=60)
+    telephony_rate_burst: int = Field(default=5, ge=1, le=10)
     telephony_test_opener: str = Field(
         default="This is a non-production automated test, not a live support service.",
         min_length=1, max_length=500,

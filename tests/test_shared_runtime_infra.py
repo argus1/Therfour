@@ -298,6 +298,30 @@ def test_controls_template_guardrails():
     assert resources["DailyBackstopStop"]["Properties"]["Target"]["Arn"].endswith(":ec2:stopInstances")
 
 
+def test_session_watchdog_is_bounded_and_stop_only():
+    template = load("shared-runtime-controls.yaml")
+    resources = template["Resources"]
+    limit = template["Parameters"]["SessionLimitSeconds"]
+    assert limit["Default"] == 7200 and limit["MaxValue"] == 7200
+    rule = resources["SessionWatchdogRule"]["Properties"]
+    assert rule["EventPattern"]["detail"]["state"] == ["running"]
+    assert rule["EventPattern"]["detail"]["instance-id"] == [{"Ref": "InstanceId"}]
+    assert rule["Targets"][0]["Arn"] == {"Ref": "SessionWatchdog"}
+    (trigger,) = policy_statements(resources["WatchdogTriggerRole"])
+    assert trigger["Action"] == "states:StartExecution"
+    stop, alert = policy_statements(resources["SessionWatchdogRole"])
+    assert stop["Action"] == "ec2:StopInstances" and stop["Resource"]["Fn::Sub"].endswith("instance/${InstanceId}")
+    assert alert["Action"] == "sns:Publish" and alert["Resource"] == {"Ref": "AlertTopic"}
+    definition = json.loads(resources["SessionWatchdog"]["Properties"]["DefinitionString"]["Fn::Sub"]
+                            .replace("${SessionLimitSeconds}", "7200").replace("${AWS::Partition}", "aws")
+                            .replace("${InstanceId}", "i-0123456789abcdef0").replace("${AlertTopic}", "arn:topic"))
+    states = definition["States"]
+    assert definition["StartAt"] == "WaitForSessionLimit" and states["WaitForSessionLimit"]["Seconds"] == 7200
+    assert states["StopHost"]["Resource"].endswith(":aws-sdk:ec2:stopInstances")
+    assert states["StopHost"]["Parameters"] == {"InstanceIds": ["i-0123456789abcdef0"]}
+    assert states["StopHost"]["Catch"][0]["Next"] == "AlertStopFailed"
+
+
 def test_host_access_template_minimal():
     template = load("shared-runtime-host-access.yaml")
     resources = template["Resources"]

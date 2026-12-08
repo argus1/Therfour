@@ -101,6 +101,7 @@ async def inbound_call(request: Request) -> Response:
     audio can be processed in real time by the voice-agent pipeline.
     """
     if settings.telephony_sandbox_enabled:
+        security.limit_source(request)
         form = await security.authenticated_form(request)
         grant = security.admission.admit(form)
         return Response(
@@ -137,6 +138,7 @@ async def transfer_completed(request: Request) -> Response:
     This endpoint handles the post-operator-hangup re-engagement only.
     """
     if settings.telephony_sandbox_enabled:
+        security.limit_source(request)
         form = await security.authenticated_form(request)
         grant = security.admission.admit(form, callback=True)
         return Response(
@@ -200,6 +202,7 @@ async def _sandbox_media_stream(websocket: WebSocket) -> None:
     session = None
     try:
         # Reject the upgrade itself before accept/session/model allocation.
+        security.limit_source(websocket)
         security.verify_signature(websocket)
         await websocket.accept()
         grant, start = await asyncio.wait_for(

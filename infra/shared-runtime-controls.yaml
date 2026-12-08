@@ -28,6 +28,14 @@ Parameters:
       Optional UTC cron (for example cron(0 8 * * ? *)) that stops the host once a
       day. Stopping an already-stopped host is a no-op; this bounds forgotten
       sessions but does not replace the per-session external stop controller.
+  SessionLimitSeconds:
+    Type: Number
+    Default: 7200
+    MinValue: 600
+    MaxValue: 7200
+    Description: >-
+      Hard per-start session limit enforced outside the host. Each time the host
+      enters running, a workflow waits this long and then stops it.
 Rules:
   ApprovedRegionOnly:
     Assertions:
@@ -142,6 +150,105 @@ Resources:
         RoleArn: {Fn::GetAtt: [StopSchedulerRole, Arn]}
         Input:
           Fn::Sub: '{"InstanceIds":["${InstanceId}"]}'
+  SessionWatchdogRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Step Functions may only stop the one shared runtime host and alert on failure.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+      Policies:
+        - PolicyName: StopHostAndAlert
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ec2:StopInstances
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: {Ref: AlertTopic}
+  SessionWatchdog:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: therfour-session-watchdog
+      StateMachineType: STANDARD
+      RoleArn: {Fn::GetAtt: [SessionWatchdogRole, Arn]}
+      # A restart before an earlier timer fires can be stopped early by that older
+      # timer. That fails safe (never extends a session) and is accepted.
+      DefinitionString:
+        Fn::Sub: |-
+          {
+            "Comment": "Stop the shared runtime host a fixed time after it enters running.",
+            "StartAt": "WaitForSessionLimit",
+            "States": {
+              "WaitForSessionLimit": {"Type": "Wait", "Seconds": ${SessionLimitSeconds}, "Next": "StopHost"},
+              "StopHost": {
+                "Type": "Task",
+                "Resource": "arn:${AWS::Partition}:states:::aws-sdk:ec2:stopInstances",
+                "Parameters": {"InstanceIds": ["${InstanceId}"]},
+                "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 30, "MaxAttempts": 5, "BackoffRate": 2}],
+                "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "AlertStopFailed"}],
+                "End": true
+              },
+              "AlertStopFailed": {
+                "Type": "Task",
+                "Resource": "arn:${AWS::Partition}:states:::sns:publish",
+                "Parameters": {
+                  "TopicArn": "${AlertTopic}",
+                  "Subject": "Therfour session watchdog could not stop the host",
+                  "Message": "Stop request failed after retries. Stop the shared runtime host manually."
+                },
+                "End": true
+              }
+            }
+          }
+  WatchdogTriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: EventBridge may only start the session watchdog workflow.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+      Policies:
+        - PolicyName: StartSessionWatchdog
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: {Ref: SessionWatchdog}
+  SessionWatchdogRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: therfour-host-running-watchdog
+      Description: Start the stop timer whenever the shared runtime host enters running.
+      State: ENABLED
+      EventPattern:
+        source: [aws.ec2]
+        detail-type: [EC2 Instance State-change Notification]
+        detail:
+          state: [running]
+          instance-id: [{Ref: InstanceId}]
+      Targets:
+        - Id: session-watchdog
+          Arn: {Ref: SessionWatchdog}
+          RoleArn: {Fn::GetAtt: [WatchdogTriggerRole, Arn]}
 Outputs:
   AlertTopicArn:
     Value: {Ref: AlertTopic}

@@ -278,6 +278,13 @@ Applied by the administrator in account `579920977469`, us-east-2 only:
   SNS topic to engineering@nikkyhealth.com. The email subscription must be
   confirmed, and the `therfour:source` cost-allocation tag still has to be
   activated in Billing.
+- Same controls stack, added later on 2026-12-08: an external **session watchdog**
+  (EventBridge rule on the host entering `running` -> Step Functions Wait 7200 s ->
+  `ec2:StopInstances`, SNS alert if the stop fails). The stop call was exercised with
+  the workflow role against the already-stopped host (no-op); the trigger itself is
+  unvalidated until the host first starts. A restart inside an earlier timer's window
+  can be stopped early by that older timer, which fails safe. There is still no
+  20-hour/month ledger.
 
 Still unvalidated: instance boot, SSM connectivity, parameter retrieval on the
 host, the model cache, any telephony call. Twilio is a **Trial** account with no
