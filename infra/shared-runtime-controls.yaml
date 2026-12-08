@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Cost and health guardrails for the single shared runtime host: monthly budget
+  alerts, a status-check alarm and an optional daily stop backstop. Does not
+  start instances, track monthly running hours, or cap spend. Source-only.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+    Description: The one shared runtime host created by shared-runtime.yaml.
+  AlertEmail:
+    Type: String
+    AllowedPattern: '[^@\s]+@[^@\s]+\.[^@\s]+'
+    Description: Receives budget and health alerts. Confirm the SNS subscription after creation.
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 50
+    MinValue: 1
+    MaxValue: 50
+    Description: Owner-approved ceiling. Alerts are notifications, not hard caps.
+  DailyBackstopStopCron:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|cron\([0-9*/,-]+ [0-9*/,-]+ [^ ]+ [^ ]+ [^ ]+ [0-9*/,-]+\)'
+    Description: >-
+      Optional UTC cron (for example cron(0 8 * * ? *)) that stops the host once a
+      day. Stopping an already-stopped host is a no-op; this bounds forgotten
+      sessions but does not replace the per-session external stop controller.
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in the explicitly approved Ohio region.
+Conditions:
+  BackstopEnabled: {Fn::Not: [{Fn::Equals: [{Ref: DailyBackstopStopCron}, '']}]}
+Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: therfour-shared-runtime-alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: {Ref: AlertEmail}
+  RuntimeBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: therfour-shared-runtime-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: {Ref: MonthlyBudgetUsd}
+          Unit: USD
+        # Only matches resources tagged by the runtime stack. The cost-allocation tag
+        # therfour:source must be ACTIVATED in Billing or this budget will read $0.
+        CostFilters:
+          TagKeyValue:
+            - 'user:therfour:source$shared-runtime-infra'
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 25
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: {Ref: AlertEmail}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 40
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: {Ref: AlertEmail}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 50
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: {Ref: AlertEmail}
+  StatusCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Instance or system status check failing on the shared runtime host.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed
+      Dimensions:
+        - Name: InstanceId
+          Value: {Ref: InstanceId}
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopic}]
+  StopSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: EventBridge Scheduler may only stop the one shared runtime host.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+      Policies:
+        - PolicyName: StopOnlySharedRuntimeHost
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ec2:StopInstances
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}
+  StopScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: therfour-shared-runtime
+  DailyBackstopStop:
+    Type: AWS::Scheduler::Schedule
+    Condition: BackstopEnabled
+    Properties:
+      Name: therfour-daily-backstop-stop
+      GroupName: {Ref: StopScheduleGroup}
+      ScheduleExpression: {Ref: DailyBackstopStopCron}
+      ScheduleExpressionTimezone: UTC
+      State: ENABLED
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ec2:stopInstances
+        RoleArn: {Fn::GetAtt: [StopSchedulerRole, Arn]}
+        Input:
+          Fn::Sub: '{"InstanceIds":["${InstanceId}"]}'
+Outputs:
+  AlertTopicArn:
+    Value: {Ref: AlertTopic}
+  StopSchedulerRoleArn:
+    Description: Execution role for the external per-session one-shot stop schedules (controller not built here).
+    Value: {Fn::GetAtt: [StopSchedulerRole, Arn]}
+  StopScheduleGroupName:
+    Value: {Ref: StopScheduleGroup}

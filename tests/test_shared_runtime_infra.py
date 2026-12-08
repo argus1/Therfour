@@ -237,6 +237,65 @@ def assert_no_writes(commands):
                                 "stop-instances", "send-command", "create-change-set"} for args in commands)
 
 
+def load(name):
+    return yaml.load((ROOT / "infra" / name).read_text(), Loader=CfnLoader)
+
+
+def as_list(value):
+    return [value] if isinstance(value, str) else value
+
+
+def policy_statements(role):
+    return [s for p in role["Properties"]["Policies"] for s in p["PolicyDocument"]["Statement"]]
+
+
+def test_identity_template_least_privilege():
+    template = load("shared-runtime-identity.yaml")
+    resources = template["Resources"]
+    assert {r["Type"] for r in resources.values()} == {"AWS::IAM::Role"}
+    assert template["Parameters"]["ApprovedRegion"]["AllowedValues"] == ["us-east-2"]
+    # Root can never be the named operator principal.
+    assert ":root" not in template["Parameters"]["OperatorPrincipalArn"]["AllowedPattern"]
+    deployer = resources["DeploymentRole"]
+    trust = deployer["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]
+    assert trust["Condition"] == {"Bool": {"aws:MultiFactorAuthPresent": "true"}}
+    statements = policy_statements(deployer)
+    actions = {a for s in statements for a in as_list(s["Action"])}
+    # No instance start (bypasses the controller), no secret read-back, no wildcards.
+    assert not actions & {"ec2:StartInstances", "ec2:RunInstances", "ssm:GetParameter",
+                          "ssm:GetParameters", "ssm:GetParametersByPath", "iam:CreateRole"}
+    assert not any("*" in a for a in actions)
+    put = next(s for s in statements if s["Action"] == "ssm:PutParameter")
+    assert put["Resource"]["Fn::Sub"].endswith("parameter${SecureParameterPrefix}/runtime-env")
+    create = next(s for s in statements if "cloudformation:CreateStack" in s["Action"])
+    assert "cloudformation:RoleArn" in create["Condition"]["StringEquals"]
+    cfn = resources["CloudFormationServiceRole"]
+    cfn_statements = policy_statements(cfn)
+    iam = [s for s in cfn_statements if any(a.startswith("iam:") for a in as_list(s["Action"]))]
+    assert iam and all("${RuntimeStackName}-*" in str(s["Resource"]) for s in iam)
+    ec2 = next(s for s in cfn_statements if "ec2:RunInstances" in as_list(s["Action"]))
+    assert ec2["Condition"]["StringEquals"]["aws:RequestedRegion"] == {"Ref": "ApprovedRegion"}
+    assert not set(ec2["Action"]) & {"ec2:CreateVpc", "ec2:CreateNatGateway", "ec2:CreateKeyPair", "ec2:CreateImage"}
+
+
+def test_controls_template_guardrails():
+    template = load("shared-runtime-controls.yaml")
+    resources = template["Resources"]
+    assert not any(r["Type"] in {"AWS::EC2::Instance", "AWS::Lambda::Function"} for r in resources.values())
+    assert template["Parameters"]["MonthlyBudgetUsd"]["MaxValue"] == 50
+    notices = resources["RuntimeBudget"]["Properties"]["NotificationsWithSubscribers"]
+    assert [n["Notification"]["Threshold"] for n in notices] == [25, 40, 50]
+    assert all(n["Notification"]["NotificationType"] == "ACTUAL" for n in notices)
+    role = resources["StopSchedulerRole"]
+    (statement,) = policy_statements(role)
+    assert statement["Action"] == "ec2:StopInstances"
+    assert statement["Resource"]["Fn::Sub"].endswith("instance/${InstanceId}")
+    # Backstop is opt-in and never starts instances.
+    assert template["Parameters"]["DailyBackstopStopCron"]["Default"] == ""
+    assert resources["DailyBackstopStop"]["Condition"] == "BackstopEnabled"
+    assert resources["DailyBackstopStop"]["Properties"]["Target"]["Arn"].endswith(":ec2:stopInstances")
+
+
 def test_validate_offline_and_linter_failure(workflow):
     result, calls = workflow("validate")
     assert result.returncode == 0 and not calls

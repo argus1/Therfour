@@ -50,3 +50,5 @@ third_party/audio_quality_testing_samples/
 .VSCodeCounter/2026-07-17_03-12-28/results.json
 .VSCodeCounter/2026-07-17_03-12-28/results.md
 .VSCodeCounter/2026-07-17_03-12-28/results.txt
+project.env
+Documentation/presentation.md

@@ -1,0 +1,176 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  One-time, administrator-applied identity for the shared runtime stack: a
+  reviewed deployment role (MFA, no instance start) and a CloudFormation service
+  role scoped to the stack's resource names. Creates no compute, storage or
+  secrets. Source-only: not applied by repository automation.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  RuntimeStackName:
+    Type: String
+    AllowedPattern: '[A-Za-z][A-Za-z0-9-]{0,40}'
+    Description: Exact name of the shared-runtime stack; IAM names it creates are prefixed with it.
+  OperatorPrincipalArn:
+    Type: String
+    AllowedPattern: 'arn:aws:iam::[0-9]{12}:(user|role)/[A-Za-z0-9_+=,.@/-]+'
+    Description: Named IAM user or role allowed to assume the deployer. Account root is refused.
+  SecureParameterPrefix:
+    Type: String
+    AllowedPattern: '/therfour/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*'
+    Description: Same prefix as the runtime stack; the deployer may only write PREFIX/runtime-env.
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in the explicitly approved Ohio region.
+Resources:
+  CloudFormationServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: therfour-shared-runtime-cfn
+      Description: Used only by CloudFormation to create/delete the shared-runtime stack.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+      Policies:
+        - PolicyName: SharedRuntimeStackResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # EC2 create/delete calls mostly lack resource-level scoping; the
+              # region condition is the enforceable boundary. No image, snapshot,
+              # key pair, network, NAT or endpoint creation is granted.
+              - Effect: Allow
+                Action:
+                  - ec2:RunInstances
+                  - ec2:TerminateInstances
+                  - ec2:StopInstances
+                  - ec2:CreateSecurityGroup
+                  - ec2:DeleteSecurityGroup
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupEgress
+                  - ec2:CreateVolume
+                  - ec2:DeleteVolume
+                  - ec2:AttachVolume
+                  - ec2:DetachVolume
+                  - ec2:CreateTags
+                  - ec2:Describe*
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: {Ref: ApprovedRegion}
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:TagRole
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:GetRolePolicy
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RuntimeStackName}-*
+              - Effect: Allow
+                Action:
+                  - iam:CreateInstanceProfile
+                  - iam:DeleteInstanceProfile
+                  - iam:GetInstanceProfile
+                  - iam:AddRoleToInstanceProfile
+                  - iam:RemoveRoleFromInstanceProfile
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/${RuntimeStackName}-*
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RuntimeStackName}-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ec2.amazonaws.com
+  DeploymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: therfour-shared-runtime-deployer
+      Description: Reviewed operator deployment role; no root, no instance start, no model or S3 access.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: {Ref: OperatorPrincipalArn}
+            Action: sts:AssumeRole
+            Condition:
+              Bool:
+                aws:MultiFactorAuthPresent: 'true'
+      Policies:
+        - PolicyName: ReadOnlyPreflight
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Existing guard script checks every enabled region for accelerator hosts.
+              - Effect: Allow
+                Action:
+                  - ec2:DescribeRegions
+                  - ec2:DescribeInstances
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeImages
+                  - ec2:DescribeVolumes
+                Resource: '*'
+              - Effect: Allow
+                Action: iam:GetRole
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/therfour-shared-runtime-deployer
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/therfour-shared-runtime-cfn
+              - Effect: Allow
+                Action: cloudformation:ValidateTemplate
+                Resource: '*'
+        - PolicyName: ManageOnlyTheSharedRuntimeStack
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateStack
+                  - cloudformation:DeleteStack
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${RuntimeStackName}/*
+                Condition:
+                  StringEquals:
+                    cloudformation:RoleArn: {Fn::GetAtt: [CloudFormationServiceRole, Arn]}
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResources
+                  - cloudformation:GetTemplate
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${RuntimeStackName}/*
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: {Fn::GetAtt: [CloudFormationServiceRole, Arn]}
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+        - PolicyName: WriteExactProtectedConfiguration
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Write-only: no GetParameter, so the operator role cannot read secrets back.
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecureParameterPrefix}/runtime-env
+Outputs:
+  DeploymentRoleArn:
+    Value: {Fn::GetAtt: [DeploymentRole, Arn]}
+  CloudFormationRoleArn:
+    Value: {Fn::GetAtt: [CloudFormationServiceRole, Arn]}

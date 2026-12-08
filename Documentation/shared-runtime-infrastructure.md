@@ -228,6 +228,36 @@ replacement is a separate reviewed procedure, **not built into this new-stack
 workflow**; recreating this template allocates another paid cache. Do not use
 routine `down -v` or assume cache retention covers root results/configuration.
 
+## Identity and guardrail templates (source-only, 2026-12-02)
+
+Two more templates are authored and cfn-lint clean; **neither has been applied**.
+
+- [shared-runtime-identity.yaml](../infra/shared-runtime-identity.yaml): an
+  administrator applies it once to create `therfour-shared-runtime-deployer`
+  (named non-root principal, MFA, no instance start, write-only
+  `PREFIX/runtime-env`, `CreateStack` only with the CloudFormation role) and
+  `therfour-shared-runtime-cfn` (EC2/IAM actions limited to Ohio and the stack's
+  `${RuntimeStackName}-*` names). Residual risk: the CloudFormation role can attach
+  inline policies to roles with that name prefix, so review every template change
+  before creating a stack; a permissions boundary is not yet enforced.
+- [shared-runtime-controls.yaml](../infra/shared-runtime-controls.yaml): $25/$40/$50
+  actual-spend email alerts (not a cap), a status-check alarm, a scheduler role
+  that can only stop the one host, and an opt-in daily backstop stop. The budget
+  filters on the `therfour:source` tag, which must be **activated as a cost
+  allocation tag** or it reads $0. It adds no per-session stop controller, monthly
+  hour ledger or GPU/disk alarms (those need the CloudWatch agent).
+
+Read-only AWS check on 2026-12-02 (account identity is still **root** after
+`aws login`, so the create path correctly refuses to run):
+
+- Three stopped accelerator hosts exist in us-east-2: a `g4dn.xlarge`, a
+  `g4ad.xlarge` and the `g6e.2xlarge` NIM evaluation host. The one-host guard
+  blocks creation until one is chosen for reuse or retirement.
+- Only the default VPC exists (public subnets), no `/therfour` SSM parameter, no
+  budget, no CloudFormation stack. On-Demand G/VT quota is 8 vCPUs.
+- Twilio credentials cannot be injected yet: no parameter exists, `project.env` was
+  empty on disk, and no non-root identity or domain is approved.
+
 ## Local test evidence and acceptance still unchecked
 
 [Tests](../tests/test_shared_runtime_infra.py) parse template semantics and run
