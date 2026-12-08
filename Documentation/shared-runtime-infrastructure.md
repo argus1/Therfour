@@ -258,6 +258,32 @@ Read-only AWS check on 2026-12-02 (account identity is still **root** after
 - Twilio credentials cannot be injected yet: no parameter exists, `project.env` was
   empty on disk, and no non-root identity or domain is approved.
 
+## Applied to AWS (2026-12-08, host never started)
+
+Applied by the administrator in account `579920977469`, us-east-2 only:
+
+- IAM user `therfour-operator` (assume-only) and stack
+  `therfour-shared-runtime-identity` (deployer and CloudFormation roles,
+  `RequireMfa=false` because an unattended agent cannot supply MFA; redeploy with
+  `true` to re-enable).
+- SecureString `/therfour/shared-runtime/runtime-env` (version 1) holding only
+  `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`.
+- Stack `therfour-shared-runtime-host-access`
+  ([shared-runtime-host-access.yaml](../infra/shared-runtime-host-access.yaml)): role
+  and profile `therfour-shared-runtime-host` (SSM agent plus `ssm:GetParameter` on
+  that one parameter). Associated with the existing **stopped** `g4dn.xlarge`
+  `i-0ba0f00b374c999de`, which is also tagged `therfour:source=shared-runtime-infra`.
+  The association shows `associating` until the host next starts.
+- Stack `therfour-shared-runtime-controls` for that host: budget, alarm and an
+  SNS topic to engineering@nikkyhealth.com. The email subscription must be
+  confirmed, and the `therfour:source` cost-allocation tag still has to be
+  activated in Billing.
+
+Still unvalidated: instance boot, SSM connectivity, parameter retrieval on the
+host, the model cache, any telephony call. Twilio is a **Trial** account with no
+owned or verified numbers. `TELEPHONY_PUBLIC_ORIGIN`, approved callers and any
+public HTTPS endpoint are not configured.
+
 ## Local test evidence and acceptance still unchecked
 
 [Tests](../tests/test_shared_runtime_infra.py) parse template semantics and run

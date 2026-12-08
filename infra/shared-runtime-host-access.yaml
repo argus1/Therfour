@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Minimal instance role and profile for an EXISTING stopped shared runtime host:
+  SSM Session Manager agent access plus read of the single runtime-env
+  SecureString. Creates no instances, volumes, networking or ingress.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  SecureParameterPrefix:
+    Type: String
+    Default: /therfour/shared-runtime
+    AllowedPattern: '/therfour/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*'
+    Description: Only the SecureString named PREFIX/runtime-env can be read.
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in the explicitly approved Ohio region.
+Resources:
+  HostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: therfour-shared-runtime-host
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SsmCoreAndExactConfiguration
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Agent/channel APIs do not support resource-level scoping.
+              # No S3, EC2 write, IAM or other-parameter grant.
+              - Effect: Allow
+                Action: ssm:UpdateInstanceInformation
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecureParameterPrefix}/runtime-env
+  HostProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: therfour-shared-runtime-host
+      Roles: [{Ref: HostRole}]
+Outputs:
+  InstanceProfileName:
+    Value: {Ref: HostProfile}

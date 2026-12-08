@@ -258,7 +258,9 @@ def test_identity_template_least_privilege():
     assert ":root" not in template["Parameters"]["OperatorPrincipalArn"]["AllowedPattern"]
     deployer = resources["DeploymentRole"]
     trust = deployer["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]
-    assert trust["Condition"] == {"Bool": {"aws:MultiFactorAuthPresent": "true"}}
+    assert trust["Condition"] == {"Fn::If": ["MfaRequired", {"Bool": {"aws:MultiFactorAuthPresent": "true"}},
+                                             {"Ref": "AWS::NoValue"}]}
+    assert template["Parameters"]["RequireMfa"]["Default"] == "true"
     statements = policy_statements(deployer)
     actions = {a for s in statements for a in as_list(s["Action"])}
     # No instance start (bypasses the controller), no secret read-back, no wildcards.
@@ -294,6 +296,19 @@ def test_controls_template_guardrails():
     assert template["Parameters"]["DailyBackstopStopCron"]["Default"] == ""
     assert resources["DailyBackstopStop"]["Condition"] == "BackstopEnabled"
     assert resources["DailyBackstopStop"]["Properties"]["Target"]["Arn"].endswith(":ec2:stopInstances")
+
+
+def test_host_access_template_minimal():
+    template = load("shared-runtime-host-access.yaml")
+    resources = template["Resources"]
+    assert {r["Type"] for r in resources.values()} == {"AWS::IAM::Role", "AWS::IAM::InstanceProfile"}
+    assert template["Parameters"]["ApprovedRegion"]["AllowedValues"] == ["us-east-2"]
+    statements = policy_statements(resources["HostRole"])
+    actions = {a for s in statements for a in as_list(s["Action"])}
+    assert not any(a.startswith(("ec2:", "iam:", "s3:", "kms:")) for a in actions)
+    assert not actions & {"ssm:GetParameters", "ssm:GetParametersByPath", "ssm:PutParameter"}
+    read = next(s for s in statements if s["Action"] == "ssm:GetParameter")
+    assert read["Resource"]["Fn::Sub"].endswith("parameter${SecureParameterPrefix}/runtime-env")
 
 
 def test_validate_offline_and_linter_failure(workflow):

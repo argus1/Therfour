@@ -20,6 +20,15 @@ Parameters:
     Type: String
     AllowedPattern: '/therfour/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*'
     Description: Same prefix as the runtime stack; the deployer may only write PREFIX/runtime-env.
+  RequireMfa:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      'false' is a documented downgrade for an automation-only operator user with
+      no MFA device; the operator then holds long-lived keys that can only assume this role.
+Conditions:
+  MfaRequired: {Fn::Equals: [{Ref: RequireMfa}, 'true']}
 Rules:
   ApprovedRegionOnly:
     Assertions:
@@ -109,8 +118,11 @@ Resources:
               AWS: {Ref: OperatorPrincipalArn}
             Action: sts:AssumeRole
             Condition:
-              Bool:
-                aws:MultiFactorAuthPresent: 'true'
+              Fn::If:
+                - MfaRequired
+                - Bool:
+                    aws:MultiFactorAuthPresent: 'true'
+                - {Ref: 'AWS::NoValue'}
       Policies:
         - PolicyName: ReadOnlyPreflight
           PolicyDocument:
