@@ -1,8 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Cost and health guardrails for the single shared runtime host: monthly budget
-  alerts, a status-check alarm and an optional daily stop backstop. Does not
-  start instances, track monthly running hours, or cap spend. Source-only.
+  alerts, a status-check alarm, an optional daily stop backstop, a per-session
+  stop watchdog and a host state-change event log that feeds the external
+  monthly running-time ledger (scripts/runtime_ledger.py). Does not start
+  instances or cap spend. Source-only.
 Parameters:
   ApprovedRegion:
     Type: String
@@ -249,7 +251,48 @@ Resources:
         - Id: session-watchdog
           Arn: {Ref: SessionWatchdog}
           RoleArn: {Fn::GetAtt: [WatchdogTriggerRole, Arn]}
+  HostStateLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/events/therfour-host-state
+      # Ledger input: keep at least two billing months of state transitions.
+      RetentionInDays: 90
+  HostStateLogPolicy:
+    Type: AWS::Logs::ResourcePolicy
+    Properties:
+      PolicyName: therfour-host-state-events
+      PolicyDocument:
+        Fn::Sub: |-
+          {
+            "Version": "2012-10-17",
+            "Statement": [{
+              "Effect": "Allow",
+              "Principal": {"Service": ["events.amazonaws.com", "delivery.logs.amazonaws.com"]},
+              "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+              "Resource": "${HostStateLogGroup.Arn}:*",
+              "Condition": {"ArnEquals": {"aws:SourceArn": "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/therfour-host-state-ledger"}}
+            }]
+          }
+  HostStateLedgerRule:
+    Type: AWS::Events::Rule
+    DependsOn: HostStateLogPolicy
+    Properties:
+      Name: therfour-host-state-ledger
+      Description: Record every billable state transition of the shared runtime host for the monthly ledger.
+      State: ENABLED
+      EventPattern:
+        source: [aws.ec2]
+        detail-type: [EC2 Instance State-change Notification]
+        detail:
+          state: [pending, running, stopping, stopped, shutting-down, terminated]
+          instance-id: [{Ref: InstanceId}]
+      Targets:
+        - Id: host-state-log
+          Arn: {Fn::GetAtt: [HostStateLogGroup, Arn]}
 Outputs:
+  HostStateLogGroupName:
+    Description: Ledger input for scripts/runtime_ledger.py (--log-group).
+    Value: {Ref: HostStateLogGroup}
   AlertTopicArn:
     Value: {Ref: AlertTopic}
   StopSchedulerRoleArn:

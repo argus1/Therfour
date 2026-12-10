@@ -9,6 +9,7 @@ from typing import Optional
 
 import httpx
 
+from app.core import redaction
 from app.core.config import settings
 from app.models.schemas import TranscriptionResult
 from app.services.llm_backends import get_backend, llm_timeout_seconds
@@ -117,7 +118,7 @@ async def _paraphrase_transcript(text: str) -> str:
             )
             resp.raise_for_status()
             paraphrase = backend.extract_text(resp.json())
-            logger.info("Generated paraphrase for confirmation: %s", paraphrase)
+            logger.info("Generated paraphrase for confirmation: %s", redaction.content(paraphrase))
             return paraphrase
     except Exception:
         logger.exception("Paraphrase generation failed; using original transcript")

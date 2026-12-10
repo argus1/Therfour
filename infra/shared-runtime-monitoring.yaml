@@ -1,0 +1,198 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Dashboard and resource alarms for the shared runtime host (CPU, memory, disk,
+  network, GPU) fed by the CloudWatch agent (config/cloudwatch-agent.json,
+  namespace Therfour/SharedRuntime). Creates no instances and does not install
+  the agent. Source-only.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+    Description: The one shared runtime host.
+  AlertTopicArn:
+    Type: String
+    AllowedPattern: 'arn:aws:sns:us-east-2:[0-9]{12}:[A-Za-z0-9_-]+'
+    Description: AlertTopicArn output of the controls stack.
+  DiskWarnPercent:
+    Type: Number
+    Default: 80
+    MinValue: 50
+    MaxValue: 95
+  DiskCriticalPercent:
+    Type: Number
+    Default: 90
+    MinValue: 60
+    MaxValue: 99
+    Description: At or above this, stop new model/artifact downloads until space is freed.
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in the explicitly approved Ohio region.
+Resources:
+  RootDiskWarnAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Root filesystem is above the warning threshold.
+      Namespace: Therfour/SharedRuntime
+      MetricName: disk_used_percent
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+        - {Name: path, Value: /}
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: {Ref: DiskWarnPercent}
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  RootDiskCriticalAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Root filesystem is at the blocking threshold; free space before any download.
+      Namespace: Therfour/SharedRuntime
+      MetricName: disk_used_percent
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+        - {Name: path, Value: /}
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: {Ref: DiskCriticalPercent}
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  ModelDiskWarnAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Model/cache volume is above the warning threshold.
+      Namespace: Therfour/SharedRuntime
+      MetricName: disk_used_percent
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+        - {Name: path, Value: /srv/therfour-models}
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: {Ref: DiskWarnPercent}
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  ModelDiskCriticalAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Model/cache volume is at the blocking threshold; free space before any download.
+      Namespace: Therfour/SharedRuntime
+      MetricName: disk_used_percent
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+        - {Name: path, Value: /srv/therfour-models}
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: {Ref: DiskCriticalPercent}
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  MemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Host memory above 90% for 10 minutes.
+      Namespace: Therfour/SharedRuntime
+      MetricName: mem_used_percent
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 90
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  CpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Host CPU idle below 5% for 15 minutes.
+      Namespace: Therfour/SharedRuntime
+      MetricName: cpu_usage_idle
+      Dimensions:
+        - {Name: InstanceId, Value: {Ref: InstanceId}}
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 5
+      ComparisonOperator: LessThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+  GpuMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: GPU memory above 92% for 10 minutes (shared-runtime VRAM fit).
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 92
+      EvaluationPeriods: 2
+      TreatMissingData: notBreaching
+      AlarmActions: [{Ref: AlertTopicArn}]
+      Metrics:
+        - Id: used
+          Label: gpu_memory_used
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: Therfour/SharedRuntime
+              MetricName: nvidia_smi_memory_used
+              Dimensions:
+                - {Name: InstanceId, Value: {Ref: InstanceId}}
+            Period: 300
+            Stat: Maximum
+        - Id: total
+          Label: gpu_memory_total
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: Therfour/SharedRuntime
+              MetricName: nvidia_smi_memory_total
+              Dimensions:
+                - {Name: InstanceId, Value: {Ref: InstanceId}}
+            Period: 300
+            Stat: Maximum
+        - Id: pct
+          Label: gpu_memory_used_percent
+          Expression: used / total * 100
+          ReturnData: true
+  RuntimeDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: therfour-shared-runtime
+      DashboardBody:
+        Fn::Sub: |-
+          {
+            "widgets": [
+              {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6, "properties": {
+                "title": "CPU idle / memory used (%)", "region": "${AWS::Region}", "stat": "Average", "period": 300,
+                "metrics": [
+                  ["Therfour/SharedRuntime", "cpu_usage_idle", "InstanceId", "${InstanceId}"],
+                  ["Therfour/SharedRuntime", "mem_used_percent", "InstanceId", "${InstanceId}"]]}},
+              {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6, "properties": {
+                "title": "Disk used (%)", "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+                "annotations": {"horizontal": [{"label": "warn", "value": ${DiskWarnPercent}}, {"label": "critical", "value": ${DiskCriticalPercent}}]},
+                "metrics": [
+                  ["Therfour/SharedRuntime", "disk_used_percent", "InstanceId", "${InstanceId}", "path", "/"],
+                  ["Therfour/SharedRuntime", "disk_used_percent", "InstanceId", "${InstanceId}", "path", "/srv/therfour-models"]]}},
+              {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6, "properties": {
+                "title": "Network bytes", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+                "metrics": [
+                  ["Therfour/SharedRuntime", "net_bytes_recv", "InstanceId", "${InstanceId}"],
+                  ["Therfour/SharedRuntime", "net_bytes_sent", "InstanceId", "${InstanceId}"]]}},
+              {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6, "properties": {
+                "title": "GPU utilization (%) / memory used (MiB)", "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+                "metrics": [
+                  ["Therfour/SharedRuntime", "nvidia_smi_utilization_gpu", "InstanceId", "${InstanceId}"],
+                  ["Therfour/SharedRuntime", "nvidia_smi_memory_used", "InstanceId", "${InstanceId}"]]}}
+            ]
+          }
+Outputs:
+  DashboardName:
+    Value: {Ref: RuntimeDashboard}

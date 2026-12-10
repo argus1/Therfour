@@ -24,6 +24,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from scipy.signal import resample_poly
 
+from app.core import redaction
 from app.core.config import settings
 from app.models.schemas import (
     CanonicalTurn,
@@ -219,7 +220,7 @@ class CallSession:
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
-                logger.warning("Non-JSON message received: %.80s", raw)
+                logger.warning("Non-JSON message received (%d chars)", len(raw))
                 continue
 
             event = msg.get("event")
@@ -453,7 +454,7 @@ class CallSession:
             "Transcribed [%s via %s]: %s",
             stt_result.language,
             stt_result.backend_name,
-            text,
+            redaction.content(text),
         )
 
         # ── 2.5. Handle active confirmation flows (transfer takes priority) ────
@@ -538,7 +539,7 @@ class CallSession:
         reply = _sanitize_model_reply(raw_reply)
         transfer, spoken_reply = parse_transfer_directive(reply)
         self._conversation.append({"role": "assistant", "content": spoken_reply})
-        logger.info("LLM reply: %s", spoken_reply)
+        logger.info("LLM reply: %s", redaction.content(spoken_reply))
         if clause_tts_hints.phrases:
             logger.info(
                 "Clause-aware TTS hints captured (stub): phrases=%s source=%s",
@@ -558,7 +559,11 @@ class CallSession:
             transfer_message = spoken_reply or _default_transfer_announcement(transfer.target)
             transferred = await self._transfer_call(transfer, transfer_message)
             if transferred:
-                logger.info("Call transfer initiated to %s:%s", transfer.target_kind, transfer.target)
+                logger.info(
+                    "Call transfer initiated to %s:%s",
+                    transfer.target_kind,
+                    redaction.destination(transfer.target),
+                )
                 return
             spoken_reply = (
                 f"I could not complete the transfer to {transfer.target} right now. "
@@ -726,7 +731,11 @@ class CallSession:
         self._canonical_turn_events.append(canonical_turn)
         logger.info(
             "canonical_turn=%s",
-            canonical_turn.model_dump_json(exclude_none=True),
+            json.dumps(
+                redaction.turn_event(
+                    canonical_turn.model_dump(mode="json", exclude_none=True)
+                )
+            ),
         )
 
     # ── Transfer confirmation flow ─────────────────────────────────────────────
@@ -741,7 +750,7 @@ class CallSession:
         logger.info(
             "Transfer to %s:%s requires confirmation; entering confirmation flow.",
             transfer.target_kind,
-            transfer.target,
+            redaction.destination(transfer.target),
         )
         self._in_transfer_confirmation = True
         self._pending_transfer = transfer
@@ -767,7 +776,7 @@ class CallSession:
         self, response_text: str, response_result: stt.TranscriptionResult
     ) -> None:
         """Handle the caller's yes/no response to a pending transfer confirmation."""
-        logger.info("Transfer confirmation response: %s", response_text)
+        logger.info("Transfer confirmation response: %s", redaction.content(response_text))
 
         transfer = self._pending_transfer
         if transfer is None:
@@ -948,10 +957,10 @@ class CallSession:
             await self._send_audio(tts_obs.samples)
         else:
             logger.warning(
-                "TTS prompt synthesis failed: backend=%s reason=%s text=%r",
+                "TTS prompt synthesis failed: backend=%s reason=%s text=%s",
                 tts_obs.backend_name,
                 tts_obs.failure_reason,
-                text,
+                redaction.content(text),
             )
 
     # ── Low-confidence confirmation flow ──────────────────────────────────────
@@ -971,7 +980,7 @@ class CallSession:
         
         # Generate confirmation prompt
         prompt = await LowConfidenceHandler.generate_confirmation_prompt(stt_result)
-        logger.info("Confirmation prompt: %s", prompt.prompt)
+        logger.info("Confirmation prompt: %s", redaction.content(prompt.prompt))
         
         # Synthesize and send confirmation prompt
         await self._speak_text(prompt.prompt, stt_result.language)
@@ -980,7 +989,7 @@ class CallSession:
         self, response_text: str, response_result: stt.TranscriptionResult
     ) -> None:
         """Handle user's response to confirmation prompt (yes/no)."""
-        logger.info("Confirmation response: %s", response_text)
+        logger.info("Confirmation response: %s", redaction.content(response_text))
         
         if self._is_affirmative_response(response_text):
             # User confirmed - process the original transcript
@@ -1010,7 +1019,7 @@ class CallSession:
             reply = _sanitize_model_reply(raw_reply)
             transfer, spoken_reply = parse_transfer_directive(reply)
             self._conversation.append({"role": "assistant", "content": spoken_reply})
-            logger.info("LLM reply (after confirmation): %s", spoken_reply)
+            logger.info("LLM reply (after confirmation): %s", redaction.content(spoken_reply))
             if clause_tts_hints.phrases:
                 logger.info(
                     "Clause-aware TTS hints captured (stub, post-confirmation): phrases=%s source=%s",
@@ -1025,7 +1034,7 @@ class CallSession:
                     logger.info(
                         "Call transfer initiated after confirmation to %s:%s",
                         transfer.target_kind,
-                        transfer.target,
+                        redaction.destination(transfer.target),
                     )
                     return
                 spoken_reply = (
@@ -1061,7 +1070,7 @@ class CallSession:
                 await self._speak_text(prompt, response_result.language)
         else:
             # Unclear response - ask again
-            logger.info("Unclear response during confirmation: %s", response_text)
+            logger.info("Unclear response during confirmation: %s", redaction.content(response_text))
             await self._speak_text(
                 "I didn't catch that. Please say yes or no.",
                 response_result.language,
@@ -1323,7 +1332,7 @@ class CallSession:
             await asyncio.to_thread(twilio_transfer_call_update, self._call_sid, twiml)
             return True
         except Exception:
-            logger.exception("Failed to transfer call to %s", transfer.target)
+            logger.exception("Failed to transfer call to %s", redaction.destination(transfer.target))
             return False
 
 
@@ -1486,7 +1495,7 @@ def build_transfer_twiml(
         if settings.transfer_metadata_mode == "strict":
             raise ValueError("metadata is not supported for number transfers in strict mode")
         if not settings.telephony_sandbox_enabled:
-            logger.info("Compatibility mode: PSTN transfer metadata retained in logs only: %s", metadata)
+            logger.info("Compatibility mode: PSTN transfer metadata ignored (%s)", redaction.keys_only(metadata))
 
     safe_announcement = escape(announcement.strip() or _default_transfer_announcement(target))
     destination = escape(sip_target if target_kind == "sip" else normalized)

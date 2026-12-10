@@ -244,8 +244,9 @@ Two more templates are authored and cfn-lint clean; **neither has been applied**
   actual-spend email alerts (not a cap), a status-check alarm, a scheduler role
   that can only stop the one host, and an opt-in daily backstop stop. The budget
   filters on the `therfour:source` tag, which must be **activated as a cost
-  allocation tag** or it reads $0. It adds no per-session stop controller, monthly
-  hour ledger or GPU/disk alarms (those need the CloudWatch agent).
+  allocation tag** or it reads $0. See "Ledger, retention, monitoring and log
+  redaction" below for the ledger event log (added to this template, undeployed)
+  and the separate monitoring template.
 
 Read-only AWS check on 2026-12-02 (account identity is still **root** after
 `aws login`, so the create path correctly refuses to run):
@@ -293,6 +294,47 @@ Still unvalidated: instance boot, SSM connectivity, parameter retrieval on the
 host, the model cache, any telephony call. Twilio is a **Trial** account with no
 owned or verified numbers. `TELEPHONY_PUBLIC_ORIGIN`, approved callers and any
 public HTTPS endpoint are not configured.
+
+## Ledger, retention, monitoring and log redaction (source-only, not deployed)
+
+Authored and unit-tested locally; none of it is deployed and nothing was run
+against AWS or the host.
+
+- **20-hour monthly ledger.** The controls template adds a rule that records every
+  EC2 state change of the host to `/aws/events/therfour-host-state` (90-day
+  retention). [usage_ledger.py](../app/services/usage_ledger.py) pairs
+  running/stop events into UTC-month intervals (open intervals count to now,
+  boundary-crossing intervals are clipped). [runtime_ledger.py](../scripts/runtime_ledger.py)
+  offers `status`, `check-start` (exit 0 only if allowed) and `arm-stop` (creates a
+  one-shot Scheduler stop with `StopSchedulerRole` at the earlier of 2 h and the
+  remaining allowance). It **fails closed** (exit 2) on any log/EC2/parse error,
+  an unpaired or future-dated event, an unknown state, or disagreement between the
+  log and the live EC2 state; flags cannot loosen the 20 h / 2 h limits. Run
+  `check-start` then `arm-stop` before every start. Limits: it is a cooperative
+  external check, not an IAM start denial, so a start that skips it is only bounded
+  by the watchdog and budget alerts; `--carry-in-hours` must be set to this month's
+  usage that predates the event log (first deployment month only); the operator
+  role needs `logs:FilterLogEvents`, `ec2:DescribeInstances` and
+  `scheduler:CreateSchedule` (+ `iam:PassRole` on the scheduler role), which are not
+  yet granted.
+- **Retention.** [prune_artifacts.py](../scripts/prune_artifacts.py) is dry-run by
+  default: logs `--max-age-days 7 --max-bytes 0`, synthetic artifacts
+  `--max-age-days 30 --max-bytes 1073741824` (oldest first). It deletes only regular
+  files under explicit non-symlink roots, never follows symlinks, skips files
+  modified in the last 300 s and exits 3 if active files keep the total over the
+  cap. It is not scheduled; run it from the runbook or a host timer once approved.
+- **Monitoring.** [cloudwatch-agent.json](../config/cloudwatch-agent.json)
+  (namespace `Therfour/SharedRuntime`: CPU, memory, disk `/` and
+  `/srv/therfour-models`, network, NVIDIA GPU) and
+  [shared-runtime-monitoring.yaml](../infra/shared-runtime-monitoring.yaml)
+  (dashboard; disk 80% warning / 90% critical, memory, CPU and GPU-memory alarms).
+  The host-access template gains `cloudwatch:PutMetricData` limited to that
+  namespace (not yet applied to the deployed stack). The agent still has to be
+  installed on the host. The 90% alarm notifies; it does not itself stop downloads.
+- **Log redaction.** [redaction.py](../app/core/redaction.py): application logs no
+  longer include caller or assistant text, transfer destinations or PSTN metadata
+  values unless `LOG_CALL_CONTENT=true` (default false; keep off). The app writes
+  no recordings or transcripts; tests assert both.
 
 ## Public edge: CloudFront with a VPC origin (source-only, not deployed)
 
@@ -350,7 +392,8 @@ Unchecked issue #16/#17 acceptance gates:
   and authorized teardown with retained paid resources inventoried.
 - [ ] Actual external **two-hour** stop watchdog surviving host failure/restarts,
   **20-hour monthly running-time ledger**, fail-closed starts and bypass denial.
-  No timer, scheduler, billing hard cap or ledger is implemented here.
+  The ledger CLI and event log are authored (see above) but undeployed and
+  unexercised against AWS; bypass denial (IAM start denial) is not implemented.
 - [ ] Host-wide call/benchmark exclusion integrated and validated on the host,
   readiness/drain/reopen and caller-disconnect semantics. This IaC does not
   implement or certify any concurrent application work on those controls.
@@ -364,5 +407,6 @@ Unchecked issue #16/#17 acceptance gates:
   calls, interruption/transfer/failure tests; synthetic tests are not live evidence.
 - [ ] $25/$40/$50 alerts, CPU/RAM/disk/network/call/GPU monitoring, disk 80% warning
   and 90% admission stop, seven-day log export retention, 30-day/1-GiB report
-  cleanup and explicit volume/snapshot/address cleanup. These remain policies,
-  not lifecycle controls implemented by this stack.
+  cleanup and explicit volume/snapshot/address cleanup. The pruning script,
+  agent config and monitoring template exist but are unscheduled/undeployed;
+  volume/snapshot/address cleanup remains a policy.

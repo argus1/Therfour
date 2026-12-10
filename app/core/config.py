@@ -318,6 +318,9 @@ class Settings(BaseSettings):
     turn_strategy_rag_optional_for_explanation: bool = True
     # Emit debug logs for selected turn strategy and RAG usage.
     turn_strategy_debug_logging: bool = True
+    # Logs caller speech/replies/destinations verbatim. Keep false except for
+    # local debugging with synthetic data; retained logs must stay content-free.
+    log_call_content: bool = False
 
 
     # ── Audio pipeline ───────────────────────────────────────────────────────

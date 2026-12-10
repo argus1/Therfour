@@ -50,6 +50,18 @@ Resources:
                 Action: ssm:GetParameter
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecureParameterPrefix}/runtime-env
+        - PolicyName: PublishRuntimeMetricsOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # CloudWatch agent (config/cloudwatch-agent.json). PutMetricData has no
+              # resource-level scoping; restrict to the one custom namespace.
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: Therfour/SharedRuntime
   HostProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
