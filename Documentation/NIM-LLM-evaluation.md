@@ -1,9 +1,10 @@
 # Optional LLM NIM hardware evaluation — issue #14
 
-> Deployment update: the owner authorized and provisioned shared GPU host is
-> documented in the [runtime record](EC2-NIM-runtime.md). An opt-in NIM client
-> and offline contract tests now exist. The original assessment below records
-> pre-deployment findings; live model/quality/benchmark gates remain open.
+> **Update 2026-12-10:** the Llama 3.1 8B NIM was deployed on a g6e.xlarge (L40S)
+> and measured against Ollama `qwen2.5:7b`; see
+> [live results](#live-results-2026-12-10). The rest of this document records the
+> original 2026-11-30 pre-deployment assessment (it names `g6e.2xlarge`; the trial
+> ran on `g6e.xlarge`).
 
 Evaluated **2026-11-30** for [issue #14](https://github.com/argus1/Therfour/issues/14).
 **Local NO-GO for the selected candidate; recommend an isolated us-east-2
@@ -159,9 +160,36 @@ supported hardware/profile, confirmed terms/access, a fixed test budget and
 private data path. Do not close the issue as implemented or deferred merely
 because a hardware recommendation exists.
 
+## Live results (2026-12-10)
+
+The owner confirmed the NVIDIA and Meta terms for synthetic-data evaluation. The
+image `nvcr.io/nim/meta/llama-3.1-8b-instruct:2.1.7` pulled with an NGC key, selected
+its vLLM profile automatically, became ready in about 2 minutes with the model
+cached, and served `meta/llama-3.1-8b-instruct`. Full tables and caveats are in
+[nim_issues13_14_g6e.md](../benchmarks/results/nim_issues13_14_g6e.md); raw data in
+`benchmarks/results/nim/`.
+
+| Finding | Result |
+| --- | --- |
+| Routing (30 synthetic turns each) | NIM and Ollama both routed `TRANSFER:911`, `TRANSFER:988` and no-transfer cases correctly, 30/30 |
+| Reply style | NIM wrote about 199-word replies with markdown lists for information questions; Ollama about 65 words, no markdown. Unsuitable for speech without prompt/`NIM_MAX_TOKENS` changes |
+| Grounding | NIM invented a specific local counseling service on a "local service" probe; Ollama asked a clarifying question (one probe) |
+| Latency, single caller | LLM stage p50 about 1.8-2.3 s (NIM) vs 0.44 s (Ollama) |
+| Pipeline throughput at 16 callers | 1.13 turns/s (NIM, memory-capped) vs 2.37 (Ollama S2) |
+| GPU memory | Default NIM claims about 41.5 GiB (90 percent, 131,072-token context) and starves Whisper/Piper into CPU fallback. Use `NIM_PASSTHROUGH_ARGS="--gpu-memory-utilization 0.5 --max-model-len 8192"` to co-locate (about 22 GiB resident) |
+
+Verdict: functional and correct on routing, but **not better than Ollama for this
+use** on one L40S. Replies need shortening, the invented-referral behavior needs
+review, and no domain reviewer has judged safety quality. Data stayed on the private
+Docker network; the NIM only contacts NGC to download images/models.
+
+Checklist boundaries: items that are satisfied by the runs above are model
+identification, routing/format checks, and latency/quality documented next to
+Ollama. Domain-reviewed safety and RAG-grounding judgement remain open.
+
 ## Evidence and remaining issue work
 
-Requirements research, hardware provisioning, isolated adapter implementation,
+*(Historical, 2026-11-30.)* Requirements research, hardware provisioning, isolated adapter implementation,
 and tested configuration-only rollback are complete. Model suitability,
 owner license/access approval, real help/refusal/transfer tests, real NIM
 startup/completions, and comparative latency/quality remain **open**. No live NIM

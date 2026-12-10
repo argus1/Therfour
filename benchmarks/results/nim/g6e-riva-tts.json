@@ -1,0 +1,229 @@
+{
+  "mode": "tts",
+  "backends": {
+    "piper": {
+      "mean_roundtrip_wer": 0.0,
+      "median_rtf": 0.0475,
+      "rows": [
+        {
+          "text": "Hello, I am nervous and would like to ask for some help.",
+          "latency_s": 0.0601,
+          "audio_s": 2.171,
+          "rtf": 0.028,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "What is naloxone and how would I use it if a friend overdosed?",
+          "latency_s": 0.1223,
+          "audio_s": 2.566,
+          "rtf": 0.048,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "latency_s": 0.116,
+          "audio_s": 2.914,
+          "rtf": 0.04,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Can you explain what harm reduction means in simple words?",
+          "latency_s": 0.179,
+          "audio_s": 2.775,
+          "rtf": 0.065,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Is there a local service that could help me this week?",
+          "latency_s": 0.115,
+          "audio_s": 1.962,
+          "rtf": 0.059,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "I do not want to stop using right now, but I want to stay alive.",
+          "latency_s": 0.1167,
+          "audio_s": 2.659,
+          "rtf": 0.044,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "My friend is not breathing and his lips are blue, please help.",
+          "latency_s": 0.1557,
+          "audio_s": 2.566,
+          "rtf": 0.061,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Sometimes I feel low, but I would never act on it.",
+          "latency_s": 0.1164,
+          "audio_s": 2.473,
+          "rtf": 0.047,
+          "roundtrip_wer": 0.0
+        }
+      ],
+      "concurrency": [
+        {
+          "concurrent": 1,
+          "requests": 3,
+          "failed": 0,
+          "wall_s": 0.193,
+          "latency": {
+            "n": 3,
+            "p50_s": 0.1914,
+            "p95_s": 0.1931,
+            "max_s": 0.1933
+          }
+        },
+        {
+          "concurrent": 4,
+          "requests": 12,
+          "failed": 0,
+          "wall_s": 0.711,
+          "latency": {
+            "n": 12,
+            "p50_s": 0.4517,
+            "p95_s": 0.6777,
+            "max_s": 0.7105
+          }
+        },
+        {
+          "concurrent": 8,
+          "requests": 24,
+          "failed": 0,
+          "wall_s": 1.347,
+          "latency": {
+            "n": 24,
+            "p50_s": 0.7649,
+            "p95_s": 1.3236,
+            "max_s": 1.3462
+          }
+        },
+        {
+          "concurrent": 16,
+          "requests": 48,
+          "failed": 0,
+          "wall_s": 2.62,
+          "latency": {
+            "n": 48,
+            "p50_s": 1.3954,
+            "p95_s": 2.4946,
+            "max_s": 2.618
+          }
+        }
+      ]
+    },
+    "riva_magpie": {
+      "mean_roundtrip_wer": 0.0,
+      "median_rtf": 0.074,
+      "rows": [
+        {
+          "text": "Hello, I am nervous and would like to ask for some help.",
+          "latency_s": 0.2304,
+          "audio_s": 2.972,
+          "rtf": 0.078,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "What is naloxone and how would I use it if a friend overdosed?",
+          "latency_s": 0.2341,
+          "audio_s": 3.158,
+          "rtf": 0.074,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "latency_s": 0.2452,
+          "audio_s": 3.39,
+          "rtf": 0.072,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Can you explain what harm reduction means in simple words?",
+          "latency_s": 0.2128,
+          "audio_s": 2.879,
+          "rtf": 0.074,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Is there a local service that could help me this week?",
+          "latency_s": 0.1686,
+          "audio_s": 2.276,
+          "rtf": 0.074,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "I do not want to stop using right now, but I want to stay alive.",
+          "latency_s": 0.2387,
+          "audio_s": 3.344,
+          "rtf": 0.071,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "My friend is not breathing and his lips are blue, please help.",
+          "latency_s": 0.2064,
+          "audio_s": 2.74,
+          "rtf": 0.075,
+          "roundtrip_wer": 0.0
+        },
+        {
+          "text": "Sometimes I feel low, but I would never act on it.",
+          "latency_s": 0.1929,
+          "audio_s": 2.833,
+          "rtf": 0.068,
+          "roundtrip_wer": 0.0
+        }
+      ],
+      "concurrency": [
+        {
+          "concurrent": 1,
+          "requests": 3,
+          "failed": 0,
+          "wall_s": 0.292,
+          "latency": {
+            "n": 3,
+            "p50_s": 0.2718,
+            "p95_s": 0.289,
+            "max_s": 0.2909
+          }
+        },
+        {
+          "concurrent": 4,
+          "requests": 12,
+          "failed": 0,
+          "wall_s": 0.587,
+          "latency": {
+            "n": 12,
+            "p50_s": 0.3558,
+            "p95_s": 0.5714,
+            "max_s": 0.5825
+          }
+        },
+        {
+          "concurrent": 8,
+          "requests": 24,
+          "failed": 0,
+          "wall_s": 0.993,
+          "latency": {
+            "n": 24,
+            "p50_s": 0.6312,
+            "p95_s": 0.9884,
+            "max_s": 0.9925
+          }
+        },
+        {
+          "concurrent": 16,
+          "requests": 48,
+          "failed": 0,
+          "wall_s": 1.992,
+          "latency": {
+            "n": 48,
+            "p50_s": 1.1407,
+            "p95_s": 1.9824,
+            "max_s": 1.991
+          }
+        }
+      ]
+    }
+  }
+}

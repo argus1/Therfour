@@ -33,6 +33,14 @@ benchmarks/results/*
 # Reviewed synthetic Issue #12 numeric report only; no engines or audio.
 !benchmarks/results/piper_tensorrt_issue12.json
 !benchmarks/results/piper_tensorrt_issue12.md
+# Reviewed synthetic NIM / concurrency evidence (no caller audio or data).
+!benchmarks/results/nim_issues13_14_g6e.md
+!benchmarks/results/nim/
+!benchmarks/results/nim/*.json
+!benchmarks/results/nim/*.csv
+!benchmarks/results/concurrency/
+!benchmarks/results/concurrency/*.json
+!benchmarks/results/concurrency/*.csv
 # Reviewed synthetic, stage-separated Issue #9 evidence (no caller audio/model files).
 !benchmarks/results/inference_issue9.json
 !benchmarks/results/inference_issue9.csv

@@ -1,9 +1,11 @@
 # Optional NeMo / Speech NIM evaluation — issue #13
 
-> Deployment update: a shared Ohio `g6e.2xlarge` is now provisioned for this and
-> issues #11/#14; see the [runtime record](EC2-NIM-runtime.md). This removes the
-> missing-host blocker, not the remaining license/model-endpoint gates. The
-> original hardware assessment below remains historical evidence.
+> **Update 2026-12-10:** with the owner's confirmation of terms and an NGC key,
+> Parakeet 1.1B CTC (ASR) and Magpie multilingual (TTS) NIMs were run on a
+> g6e.xlarge (L40S) and exercised through the existing Riva adapter; see
+> [live results](#live-results-2026-12-10). The remainder of this document is the
+> original 2026-11-30 assessment, which selected a different model
+> (`parakeet-ctc-0.6b-es`) and is kept as historical evidence.
 
 Evaluated **2026-11-30**. Status: **local Speech NIM NO-GO; EC2 deployment
 deferred pending entitlement/access and approval of the test budget**. No EC2
@@ -223,9 +225,34 @@ timebox **after approval and a working supported host are available**:
   exceed the two-hour technical experiment timebox. Core backends remain the
   supported event path.
 
+## Live results (2026-12-10)
+
+Tested images: `nvcr.io/nim/nvidia/parakeet-1-1b-ctc-en-us:1.6.3` and
+`nvcr.io/nim/nvidia/magpie-tts-multilingual:1.11.0`, each started alone with
+`NIM_TAGS_SELECTOR`, loopback-published ports (HTTP 9000/9001, gRPC 50051/50052) and
+reachable by the app over a private Docker network. Details, tables and caveats:
+[nim_issues13_14_g6e.md](../benchmarks/results/nim_issues13_14_g6e.md); raw data in
+`benchmarks/results/nim/`. `scripts/riva_speech_eval.py` reproduces the ASR/TTS runs
+(it needs `nvidia-riva-client==2.19.0`, installed per run, not in the image).
+
+| Check | Result |
+| --- | --- |
+| Endpoint smoke through `STT_PRIMARY_BACKEND=riva` and `TTS_BACKEND=riva` | Pass; 0 failed turns, 0 ASR fallbacks, `RIVA_TIMEOUT_S=10` (the shipped 1 s default is tight under load) |
+| ASR quality | WER 0.0 clean and 0.0 at 10 dB white noise on 8 synthetic sentences (Whisper small: 0.0 / 0.03). Clean synthetic audio only; English only |
+| ASR latency p50 (1 / 16 concurrent) | 0.10 / 0.63 s (Parakeet) vs 0.30 / 3.05 s (Whisper small CUDA) |
+| TTS (Magpie default voice vs Piper CUDA) | Round-trip WER 0.0 for both; p50 0.27 s vs 0.19 s single, 1.14 s vs 1.40 s at 16 concurrent. Naturalness not judged |
+| Whole pipeline (Parakeet + Magpie + Ollama) | 2.07 turns/s at 8 callers, 2.18 at 16: no better than Whisper + Piper CUDA (2.09, 2.37) because LLM and TTS bound the turn |
+| GPU memory | Both NIMs plus Whisper and Piper: about 23.7 GiB; adding Ollama about 6 GiB more |
+
+Conclusion: the speech NIMs work with the unmodified adapter and cut ASR latency
+3-5x, but the end-to-end gain is nil on this workload and the model tested is
+English-only. Spanish (`parakeet-ctc-0.6b-es`), real telephone audio, a listening
+review of Magpie voices, and combined LLM NIM plus speech NIM residency were not
+measured and remain open.
+
 ## Verified evidence and checklist boundaries
 
-Only documentation/navigation changed for issue #13; the adapter already exists
+*(Historical, 2026-11-30.)* Only documentation/navigation changed for issue #13; the adapter already exists
 from issue #11. No current behavior/configuration/dependency was changed.
 
 | Evidence | Actual result on 2026-11-30 |

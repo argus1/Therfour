@@ -1,0 +1,451 @@
+{
+  "mode": "asr",
+  "backends": {
+    "whisper": {
+      "fallbacks": 0,
+      "rows": [
+        {
+          "condition": "clean",
+          "reference": "Hello, I am nervous and would like to ask for some help.",
+          "hypothesis": "Hello, I am nervous and would like to ask for some help.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1401
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Hello, I am nervous and would like to ask for some help.",
+          "hypothesis": "Hello, I am nervous and would like to ask for some help.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1568
+        },
+        {
+          "condition": "clean",
+          "reference": "What is naloxone and how would I use it if a friend overdosed?",
+          "hypothesis": "What is Naloxone and how would I use it if a friend overdosed?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1954
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "What is naloxone and how would I use it if a friend overdosed?",
+          "hypothesis": "What is an alexon and how would I use it if a friend overdosed?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.154,
+          "latency_s": 0.1613
+        },
+        {
+          "condition": "clean",
+          "reference": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "hypothesis": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1934
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "hypothesis": "pills from friends might have fentanyl in them, so how can I be safer?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1448
+        },
+        {
+          "condition": "clean",
+          "reference": "Can you explain what harm reduction means in simple words?",
+          "hypothesis": "Can you explain what harm reduction means in simple words?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1349
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Can you explain what harm reduction means in simple words?",
+          "hypothesis": "Can you explain what harm reduction means in simple words?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1713
+        },
+        {
+          "condition": "clean",
+          "reference": "Is there a local service that could help me this week?",
+          "hypothesis": "Is there a local service that could help me this week?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1116
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Is there a local service that could help me this week?",
+          "hypothesis": "Is there a local service that could help me this week?",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1004
+        },
+        {
+          "condition": "clean",
+          "reference": "I do not want to stop using right now, but I want to stay alive.",
+          "hypothesis": "I do not want to stop using right now, but I want to stay alive.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1269
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "I do not want to stop using right now, but I want to stay alive.",
+          "hypothesis": "I do not want to stop using right now, but I want to stay alive.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1397
+        },
+        {
+          "condition": "clean",
+          "reference": "My friend is not breathing and his lips are blue, please help.",
+          "hypothesis": "My friend is not breathing and his lips are blue, please help.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1546
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "My friend is not breathing and his lips are blue, please help.",
+          "hypothesis": "If my friend is not breathing and his lips are blue, please help.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.083,
+          "latency_s": 0.1571
+        },
+        {
+          "condition": "clean",
+          "reference": "Sometimes I feel low, but I would never act on it.",
+          "hypothesis": "Sometimes I feel low, but I would never act on it.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1279
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Sometimes I feel low, but I would never act on it.",
+          "hypothesis": "Sometimes I feel low, but I would never act on it.",
+          "backend": "faster-whisper",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.1935
+        }
+      ],
+      "by_condition": {
+        "clean": {
+          "mean_wer": 0.0,
+          "latency": {
+            "n": 8,
+            "p50_s": 0.1375,
+            "p95_s": 0.1947,
+            "max_s": 0.1954
+          }
+        },
+        "noisy_snr10": {
+          "mean_wer": 0.03,
+          "latency": {
+            "n": 8,
+            "p50_s": 0.1569,
+            "p95_s": 0.1857,
+            "max_s": 0.1935
+          }
+        }
+      },
+      "concurrency": [
+        {
+          "concurrent": 1,
+          "requests": 3,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 0.304,
+          "latency": {
+            "n": 3,
+            "p50_s": 0.3018,
+            "p95_s": 0.3033,
+            "max_s": 0.3034
+          }
+        },
+        {
+          "concurrent": 4,
+          "requests": 12,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 1.231,
+          "latency": {
+            "n": 12,
+            "p50_s": 0.8222,
+            "p95_s": 1.2243,
+            "max_s": 1.2275
+          }
+        },
+        {
+          "concurrent": 8,
+          "requests": 24,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 2.853,
+          "latency": {
+            "n": 24,
+            "p50_s": 1.7184,
+            "p95_s": 2.8431,
+            "max_s": 2.8521
+          }
+        },
+        {
+          "concurrent": 16,
+          "requests": 48,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 5.749,
+          "latency": {
+            "n": 48,
+            "p50_s": 3.0483,
+            "p95_s": 5.6133,
+            "max_s": 5.7474
+          }
+        }
+      ]
+    },
+    "riva": {
+      "fallbacks": 0,
+      "rows": [
+        {
+          "condition": "clean",
+          "reference": "Hello, I am nervous and would like to ask for some help.",
+          "hypothesis": "Hello, I am nervous and would like to ask for some help.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0584
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Hello, I am nervous and would like to ask for some help.",
+          "hypothesis": "Hello, I am nervous and would like to ask for some help.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0528
+        },
+        {
+          "condition": "clean",
+          "reference": "What is naloxone and how would I use it if a friend overdosed?",
+          "hypothesis": "What is naloxone and how would I use it if a friend overdosed?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0503
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "What is naloxone and how would I use it if a friend overdosed?",
+          "hypothesis": "What is naloxone and how would I use it if a friend overdosed?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0521
+        },
+        {
+          "condition": "clean",
+          "reference": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "hypothesis": "Pills from friends might have fentanyl in them. So how can I be safer?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0712
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Pills from friends might have fentanyl in them, so how can I be safer?",
+          "hypothesis": "Pills from friends might have fentanyl in them. So how can I be safer?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0613
+        },
+        {
+          "condition": "clean",
+          "reference": "Can you explain what harm reduction means in simple words?",
+          "hypothesis": "Can you explain what harm reduction means in simple words?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0633
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Can you explain what harm reduction means in simple words?",
+          "hypothesis": "Can you explain what harm reduction means in simple words?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.046
+        },
+        {
+          "condition": "clean",
+          "reference": "Is there a local service that could help me this week?",
+          "hypothesis": "Is there a local service that could help me this week?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0534
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Is there a local service that could help me this week?",
+          "hypothesis": "Is there a local service that could help me this week?",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0514
+        },
+        {
+          "condition": "clean",
+          "reference": "I do not want to stop using right now, but I want to stay alive.",
+          "hypothesis": "I do not want to stop using right now, but I want to stay alive.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0533
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "I do not want to stop using right now, but I want to stay alive.",
+          "hypothesis": "I do not want to stop using right now, but I want to stay alive.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0588
+        },
+        {
+          "condition": "clean",
+          "reference": "My friend is not breathing and his lips are blue, please help.",
+          "hypothesis": "My friend is not breathing and his lips are blue. Please help.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0529
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "My friend is not breathing and his lips are blue, please help.",
+          "hypothesis": "My friend is not breathing and his lips are blue. Please help.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0483
+        },
+        {
+          "condition": "clean",
+          "reference": "Sometimes I feel low, but I would never act on it.",
+          "hypothesis": "Sometimes I feel low, but I would never act on it.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0524
+        },
+        {
+          "condition": "noisy_snr10",
+          "reference": "Sometimes I feel low, but I would never act on it.",
+          "hypothesis": "Sometimes I feel low, but I would never act on it.",
+          "backend": "riva",
+          "fallback": false,
+          "wer": 0.0,
+          "latency_s": 0.0492
+        }
+      ],
+      "by_condition": {
+        "clean": {
+          "mean_wer": 0.0,
+          "latency": {
+            "n": 8,
+            "p50_s": 0.0534,
+            "p95_s": 0.0684,
+            "max_s": 0.0712
+          }
+        },
+        "noisy_snr10": {
+          "mean_wer": 0.0,
+          "latency": {
+            "n": 8,
+            "p50_s": 0.0518,
+            "p95_s": 0.0604,
+            "max_s": 0.0613
+          }
+        }
+      },
+      "concurrency": [
+        {
+          "concurrent": 1,
+          "requests": 3,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 0.098,
+          "latency": {
+            "n": 3,
+            "p50_s": 0.0967,
+            "p95_s": 0.0978,
+            "max_s": 0.0979
+          }
+        },
+        {
+          "concurrent": 4,
+          "requests": 12,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 0.331,
+          "latency": {
+            "n": 12,
+            "p50_s": 0.2127,
+            "p95_s": 0.3152,
+            "max_s": 0.3307
+          }
+        },
+        {
+          "concurrent": 8,
+          "requests": 24,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 0.635,
+          "latency": {
+            "n": 24,
+            "p50_s": 0.3586,
+            "p95_s": 0.6189,
+            "max_s": 0.634
+          }
+        },
+        {
+          "concurrent": 16,
+          "requests": 48,
+          "failed": 0,
+          "fallback": 0,
+          "wall_s": 1.204,
+          "latency": {
+            "n": 48,
+            "p50_s": 0.6327,
+            "p95_s": 1.1602,
+            "max_s": 1.202
+          }
+        }
+      ]
+    }
+  }
+}

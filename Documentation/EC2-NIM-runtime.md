@@ -7,6 +7,19 @@ and domain-use approval**. No real NIM inference or quality result is claimed.
 **Final state: STOPPED**, verified **2026-11-30 23:09:39 UTC**, with setup/disk
 retained and the ephemeral public IPv4 released. No idle GPU compute is running.
 
+> **Update 2026-12-10:** the owner confirmed the NVIDIA and Meta terms and the host was
+> resized to **g6e.xlarge** (4 vCPU / about 30 GiB RAM, about $1.861/hour) for live
+> NIM work and concurrency measurement: Llama 3.1 8B (#14), Parakeet and Magpie
+> (#13), and the call-pipeline load test. Results:
+> [nim_issues13_14_g6e.md](../benchmarks/results/nim_issues13_14_g6e.md). The 300 GiB
+> volume grew to about 290 GiB usable and held about 100 GB of images and caches.
+> Cleanup at the end: all NIM containers stopped, the NGC credential file and
+> container-registry login removed from the host, and the instance stopped. The NGC key
+> was passed in SSM command text, so it remains in SSM command history; **rotate it**.
+> The AWS root identity was used for this session at the owner's instruction; no IAM
+> users or keys were created. The T4 shared host (`i-0ba0f00b374c999de`) was used for
+> the baseline, restored to its original containers, and stopped.
+
 ## Provisioned resources
 
 | Resource | Actual configuration |
