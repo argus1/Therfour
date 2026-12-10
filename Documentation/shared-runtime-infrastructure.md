@@ -275,9 +275,12 @@ Applied by the administrator in account `579920977469`, us-east-2 only:
   `i-0ba0f00b374c999de`, which is also tagged `therfour:source=shared-runtime-infra`.
   The association shows `associating` until the host next starts.
 - Stack `therfour-shared-runtime-controls` for that host: budget, alarm and an
-  SNS topic to engineering@nikkyhealth.com. The email subscription must be
-  confirmed, and the `therfour:source` cost-allocation tag still has to be
-  activated in Billing.
+  SNS topic to engineering@nikkyhealth.com. The email subscription is confirmed
+  and the `therfour:source` cost-allocation tag was activated on 2026-12-09. The
+  budget only sees resources carrying that tag, so the host's two EBS volumes
+  (100 GiB and 40 GiB gp3) were tagged too; tagged cost data can lag by up to a day
+  and the budget read $0 immediately after activation. Alerts are notifications,
+  not spending caps. Tag any new volumes or snapshots, or they are invisible to it.
 - Same controls stack, added later on 2026-12-08: an external **session watchdog**
   (EventBridge rule on the host entering `running` -> Step Functions Wait 7200 s ->
   `ec2:StopInstances`, SNS alert if the stop fails). The stop call was exercised with
@@ -290,6 +293,38 @@ Still unvalidated: instance boot, SSM connectivity, parameter retrieval on the
 host, the model cache, any telephony call. Twilio is a **Trial** account with no
 owned or verified numbers. `TELEPHONY_PUBLIC_ORIGIN`, approved callers and any
 public HTTPS endpoint are not configured.
+
+## Public edge: CloudFront with a VPC origin (source-only, not deployed)
+
+[shared-runtime-edge.yaml](../infra/shared-runtime-edge.yaml) gives Twilio a
+stable `https://<id>.cloudfront.net` hostname (and `wss://` on the same host for
+media streams) without a domain, certificate or public host IP.
+
+- Resources: one ingress rule (CloudFront origin-facing prefix list, app port
+  8000 only), one VPC origin targeting the host instance (HTTP only), one
+  pay-as-you-go distribution (HTTPS-only viewers, caching disabled, all viewer
+  headers forwarded so `X-Twilio-Signature` and WebSocket upgrades work,
+  `PriceClass_100`). `DistributionEnabled` defaults to `false`.
+- Cost: the always-free tier (1 TB out, 10M requests a month) covers this
+  workload. The flat-rate Free plan has no VPC origins and Business is $200 a
+  month, so use pay-as-you-go. Origin fetches, including VPC origins, are free.
+- Preconditions: the host must be **running** and active to create the VPC origin
+  (up to about 15 minutes), and the host subnet must be private (no route to the
+  internet gateway). The deployer and CloudFormation roles currently have no
+  CloudFront permissions.
+- Deploy parameters: `InstanceId`, `HostPrivateDnsName`, `HostSecurityGroupId`,
+  `CloudFrontPrefixListId` (`aws ec2 describe-managed-prefix-lists --filters
+  Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing`;
+  `pl-b6a144df` in us-east-2).
+- This adds the first ingress to the host. It is limited to CloudFront
+  origin-facing addresses on one port; the application still verifies Twilio
+  signatures and applies the approved-caller policy.
+- Then set `TELEPHONY_PUBLIC_ORIGIN` to the `PublicOrigin` output and configure
+  the Twilio voice webhook; do neither before the origin exists.
+- Finding (2026-12-08): the host uses console-created `launch-wizard-2`
+  (`sg-03bc819b3fb84e1b6`), which allows 22 and 8787 from `0.0.0.0/0`. The host
+  has no public IP so this is not currently reachable, but it must be replaced
+  by a managed no-ingress group before any public IP or edge is added.
 
 ## Local test evidence and acceptance still unchecked
 

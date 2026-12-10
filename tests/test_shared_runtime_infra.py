@@ -335,6 +335,35 @@ def test_host_access_template_minimal():
     assert read["Resource"]["Fn::Sub"].endswith("parameter${SecureParameterPrefix}/runtime-env")
 
 
+def test_edge_template_cloudfront_only_and_inert_by_default():
+    template = load("shared-runtime-edge.yaml")
+    resources = template["Resources"]
+    assert {r["Type"] for r in resources.values()} == {
+        "AWS::EC2::SecurityGroupIngress", "AWS::CloudFront::VpcOrigin", "AWS::CloudFront::Distribution"}
+    params = template["Parameters"]
+    assert params["ApprovedRegion"]["AllowedValues"] == ["us-east-2"]
+    assert params["DistributionEnabled"]["Default"] == "false"
+    assert params["OriginPort"]["MinValue"] >= 1024
+    ingress = resources["OriginIngress"]["Properties"]
+    # Only the CloudFront prefix list on the single app port; never a CIDR.
+    assert ingress["SourcePrefixListId"] == {"Ref": "CloudFrontPrefixListId"}
+    assert not {"CidrIp", "CidrIpv6", "SourceSecurityGroupId"} & set(ingress)
+    assert ingress["FromPort"] == ingress["ToPort"] == {"Ref": "OriginPort"}
+    origin = resources["HostVpcOrigin"]["Properties"]["VpcOriginEndpointConfig"]
+    assert origin["OriginProtocolPolicy"] == "http-only"
+    assert origin["Arn"]["Fn::Sub"].endswith("instance/${InstanceId}")
+    config = resources["EdgeDistribution"]["Properties"]["DistributionConfig"]
+    behavior = config["DefaultCacheBehavior"]
+    assert behavior["ViewerProtocolPolicy"] == "https-only"
+    assert behavior["CachePolicyId"] == "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"  # CachingDisabled
+    assert behavior["OriginRequestPolicyId"] == "216adef6-5c7f-47e4-b989-5492eafa07d3"  # AllViewer
+    assert "POST" in behavior["AllowedMethods"]
+    (edge_origin,) = config["Origins"]
+    assert edge_origin["VpcOriginConfig"]["VpcOriginId"] == {"Ref": "HostVpcOrigin"}
+    assert "CustomOriginConfig" not in edge_origin and "S3OriginConfig" not in edge_origin
+    assert not any("PricingPlan" in str(r) for r in resources.values())
+
+
 def test_validate_offline_and_linter_failure(workflow):
     result, calls = workflow("validate")
     assert result.returncode == 0 and not calls

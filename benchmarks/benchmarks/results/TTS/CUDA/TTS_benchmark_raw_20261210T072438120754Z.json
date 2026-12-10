@@ -1,0 +1,1028 @@
+{
+  "timestamp_utc": "20261210T072438120754Z",
+  "piper_model": "/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx",
+  "f5_endpoint": "http://localhost:8880/synthesize",
+  "f5_voice": "en_default",
+  "benchmark_runs": 5,
+  "results": [
+    {
+      "backend": "piper",
+      "passage_id": "first_use",
+      "run_index": -1,
+      "latency_ms": 2328.9310589971137,
+      "audio_bytes": 70700,
+      "success": true,
+      "error": null,
+      "phase": "cold"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "first_use",
+      "run_index": -1,
+      "latency_ms": 122.96467299893266,
+      "audio_bytes": 70700,
+      "success": true,
+      "error": null,
+      "phase": "warmup"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "first_use",
+      "run_index": -1,
+      "latency_ms": 726.1864809988765,
+      "audio_bytes": 59244,
+      "success": true,
+      "error": null,
+      "phase": "cold"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "first_use",
+      "run_index": -1,
+      "latency_ms": 164.51786700054072,
+      "audio_bytes": 59244,
+      "success": true,
+      "error": null,
+      "phase": "warmup"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "easy",
+      "run_index": 0,
+      "latency_ms": 546.6660629972466,
+      "audio_bytes": 424492,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "easy",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "easy",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "easy",
+      "run_index": 0,
+      "latency_ms": 353.4644070023205,
+      "audio_bytes": 339564,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "easy",
+      "run_index": 1,
+      "latency_ms": 556.4061499972013,
+      "audio_bytes": 424492,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "easy",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "easy",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "easy",
+      "run_index": 1,
+      "latency_ms": 339.0289719973225,
+      "audio_bytes": 339564,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "easy",
+      "run_index": 2,
+      "latency_ms": 724.071898002876,
+      "audio_bytes": 424492,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "easy",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "easy",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "easy",
+      "run_index": 2,
+      "latency_ms": 305.4756589990575,
+      "audio_bytes": 339564,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "easy",
+      "run_index": 3,
+      "latency_ms": 515.9012200019788,
+      "audio_bytes": 424492,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "easy",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "easy",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "easy",
+      "run_index": 3,
+      "latency_ms": 319.9624229964684,
+      "audio_bytes": 339564,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "easy",
+      "run_index": 4,
+      "latency_ms": 586.6400599988992,
+      "audio_bytes": 424492,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "easy",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "easy",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "easy",
+      "run_index": 4,
+      "latency_ms": 314.7124509996502,
+      "audio_bytes": 339564,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "moderate",
+      "run_index": 0,
+      "latency_ms": 705.551678998745,
+      "audio_bytes": 556588,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "moderate",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "moderate",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "moderate",
+      "run_index": 0,
+      "latency_ms": 343.2232459963416,
+      "audio_bytes": 425804,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "moderate",
+      "run_index": 1,
+      "latency_ms": 787.4413480021758,
+      "audio_bytes": 556588,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "moderate",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "moderate",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "moderate",
+      "run_index": 1,
+      "latency_ms": 343.553795995831,
+      "audio_bytes": 425804,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "moderate",
+      "run_index": 2,
+      "latency_ms": 834.1639550053515,
+      "audio_bytes": 556588,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "moderate",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "moderate",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "moderate",
+      "run_index": 2,
+      "latency_ms": 345.35907200188376,
+      "audio_bytes": 425804,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "moderate",
+      "run_index": 3,
+      "latency_ms": 861.3614580026479,
+      "audio_bytes": 556588,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "moderate",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "moderate",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "moderate",
+      "run_index": 3,
+      "latency_ms": 336.62214200012386,
+      "audio_bytes": 425804,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "moderate",
+      "run_index": 4,
+      "latency_ms": 884.0437780017965,
+      "audio_bytes": 556588,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "moderate",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "moderate",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "moderate",
+      "run_index": 4,
+      "latency_ms": 343.0794590021833,
+      "audio_bytes": 425804,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "difficult",
+      "run_index": 0,
+      "latency_ms": 998.2944649964338,
+      "audio_bytes": 634412,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "difficult",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "difficult",
+      "run_index": 0,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "difficult",
+      "run_index": 0,
+      "latency_ms": 383.2366160058882,
+      "audio_bytes": 483244,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "difficult",
+      "run_index": 1,
+      "latency_ms": 949.0083210039302,
+      "audio_bytes": 634412,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "difficult",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "difficult",
+      "run_index": 1,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "difficult",
+      "run_index": 1,
+      "latency_ms": 390.94281799771124,
+      "audio_bytes": 483244,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "difficult",
+      "run_index": 2,
+      "latency_ms": 944.7119679971365,
+      "audio_bytes": 634412,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "difficult",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "difficult",
+      "run_index": 2,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "difficult",
+      "run_index": 2,
+      "latency_ms": 379.0598210034659,
+      "audio_bytes": 483244,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "difficult",
+      "run_index": 3,
+      "latency_ms": 1273.509049002314,
+      "audio_bytes": 634412,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "difficult",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "difficult",
+      "run_index": 3,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "difficult",
+      "run_index": 3,
+      "latency_ms": 415.8491230045911,
+      "audio_bytes": 483244,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "piper",
+      "passage_id": "difficult",
+      "run_index": 4,
+      "latency_ms": 996.9821289996617,
+      "audio_bytes": 634412,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_mlx",
+      "passage_id": "difficult",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx",
+      "phase": "warm"
+    },
+    {
+      "backend": "f5_cuda_local",
+      "passage_id": "difficult",
+      "run_index": 4,
+      "latency_ms": null,
+      "audio_bytes": null,
+      "success": false,
+      "error": "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)",
+      "phase": "warm"
+    },
+    {
+      "backend": "polly",
+      "passage_id": "difficult",
+      "run_index": 4,
+      "latency_ms": 383.18279100349173,
+      "audio_bytes": 483244,
+      "success": true,
+      "error": null,
+      "phase": "warm"
+    }
+  ],
+  "summary": {
+    "piper/easy": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 556.4061499972013,
+      "p95_ms": 724.071898002876,
+      "mean_ms": 585.9370781996404,
+      "min_ms": 515.9012200019788,
+      "max_ms": 724.071898002876,
+      "failure_reasons": []
+    },
+    "piper/moderate": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 834.1639550053515,
+      "p95_ms": 884.0437780017965,
+      "mean_ms": 814.5124436021433,
+      "min_ms": 705.551678998745,
+      "max_ms": 884.0437780017965,
+      "failure_reasons": []
+    },
+    "piper/difficult": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 996.9821289996617,
+      "p95_ms": 1273.509049002314,
+      "mean_ms": 1032.5011863998952,
+      "min_ms": 944.7119679971365,
+      "max_ms": 1273.509049002314,
+      "failure_reasons": []
+    },
+    "f5/easy": {
+      "success_count": 0,
+      "failure_count": 0,
+      "failure_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": []
+    },
+    "f5/moderate": {
+      "success_count": 0,
+      "failure_count": 0,
+      "failure_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": []
+    },
+    "f5/difficult": {
+      "success_count": 0,
+      "failure_count": 0,
+      "failure_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": []
+    },
+    "f5_mlx/easy": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx"
+      ]
+    },
+    "f5_mlx/moderate": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx"
+      ]
+    },
+    "f5_mlx/difficult": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "f5-tts-mlx not available: f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx"
+      ]
+    },
+    "f5_cuda_local/easy": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)"
+      ]
+    },
+    "f5_cuda_local/moderate": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)"
+      ]
+    },
+    "f5_cuda_local/difficult": {
+      "success_count": 0,
+      "failure_count": 5,
+      "failure_rate": 1.0,
+      "p50_ms": null,
+      "p95_ms": null,
+      "mean_ms": null,
+      "min_ms": null,
+      "max_ms": null,
+      "failure_reasons": [
+        "local f5-tts CUDA not available: CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)"
+      ]
+    },
+    "polly/easy": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 319.9624229964684,
+      "p95_ms": 353.4644070023205,
+      "mean_ms": 326.5287823989638,
+      "min_ms": 305.4756589990575,
+      "max_ms": 353.4644070023205,
+      "failure_reasons": []
+    },
+    "polly/moderate": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 343.2232459963416,
+      "p95_ms": 345.35907200188376,
+      "mean_ms": 342.3675429992727,
+      "min_ms": 336.62214200012386,
+      "max_ms": 345.35907200188376,
+      "failure_reasons": []
+    },
+    "polly/difficult": {
+      "success_count": 5,
+      "failure_count": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 383.2366160058882,
+      "p95_ms": 415.8491230045911,
+      "mean_ms": 390.45423380302964,
+      "min_ms": 379.0598210034659,
+      "max_ms": 415.8491230045911,
+      "failure_reasons": []
+    }
+  },
+  "config": {
+    "seed": 42,
+    "results_dir": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA",
+    "passages": [
+      {
+        "id": "easy",
+        "label": "Easy",
+        "text": "Take a deep breath. When you feel overwhelmed, even small steps can help. Start with something simple: drink a glass of water, step outside, and notice one thing around you."
+      },
+      {
+        "id": "moderate",
+        "label": "Moderate",
+        "text": "Cognitive behavioral therapy teaches us to examine the link between our thoughts, feelings, and actions. By identifying and challenging unhelpful thought patterns, we can gradually shift our emotional responses and behavioral habits."
+      },
+      {
+        "id": "difficult",
+        "label": "Difficult",
+        "text": "Despite the considerable uncertainty surrounding the patient's prognosis and the competing recommendations from multiple specialists, the care team reached consensus on a modified treatment protocol that balanced efficacy, tolerability, and the patient's clearly stated preferences."
+      }
+    ],
+    "warmup_text": "Warming up the synthesis engine.",
+    "cold_scope": "process first use; HTTP excludes remote server initialization",
+    "piper_model": "/home/argus/Documents/Therfour/models/piper/en_US-lessac-medium.onnx",
+    "piper_options": {
+      "length_scale": 1.0,
+      "noise_scale": 0.0,
+      "noise_w_scale": 0.0
+    },
+    "f5_cuda": {
+      "model": "F5TTS_v1_Base",
+      "device": "cuda",
+      "nfe_step": 32,
+      "cfg_strength": 2.0,
+      "speed": 1.0,
+      "seed": 42,
+      "ref_audio_path": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/reference/piper_reference.wav",
+      "ref_audio_text": "Take a deep breath. When you feel overwhelmed, even small steps can help. Start with something simple: drink a glass of water and step outside."
+    },
+    "f5_mlx": {
+      "model": "lucasnewman/f5-tts-mlx",
+      "steps": 8,
+      "ref_audio_path": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/reference/piper_reference.wav",
+      "ref_audio_text": "Take a deep breath. When you feel overwhelmed, even small steps can help. Start with something simple: drink a glass of water and step outside."
+    },
+    "f5_http": {
+      "endpoint": "http://localhost:8880/synthesize",
+      "timeout_s": 15.0,
+      "seed_enforcement": "server-dependent"
+    },
+    "reference_sha256": {
+      "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/reference/piper_reference.wav": "662d6a1cd98e7db6871385c0475d725df485caad4df624d77819138f6045038c"
+    },
+    "cuda_compatibility": {
+      "timestamp_utc": "2026-12-10T07:25:00.333528+00:00",
+      "python_version": "3.12.3",
+      "platform": "Linux-6.12.85-061285-generic-x86_64-with-glibc2.39",
+      "cuda_visible_devices": null,
+      "ld_library_path": "/usr/local/cuda/lib64::/usr/local/cuda-12.2/lib64",
+      "nvidia_smi": {
+        "present": false,
+        "error": "Command '['nvidia-smi']' returned non-zero exit status 18.",
+        "driver_version": null,
+        "driver_cuda_max_version": null,
+        "gpus": []
+      },
+      "cuda_driver_api": {
+        "libcuda_load_ok": true,
+        "libcuda_error": null,
+        "cuinit_code": 0,
+        "driver_api_version": 13020
+      },
+      "torch": {
+        "installed": true,
+        "error": null,
+        "version": "2.5.1+cu124",
+        "cuda_built_version": "12.4",
+        "cuda_available": true,
+        "cuda_device_count": 1,
+        "cuda_device_name": "NVIDIA GeForce RTX 2080 Ti",
+        "cudnn_version": 90100
+      },
+      "ctranslate2": {
+        "version": "4.7.1",
+        "cuda_device_count": 1
+      },
+      "packages": {
+        "torch": "2.5.1+cu124",
+        "torchaudio": "2.5.1+cu124",
+        "ctranslate2": "4.7.1",
+        "faster-whisper": "1.2.1",
+        "f5-tts": "1.1.20",
+        "nvidia-cudnn-cu12": "9.1.0.70",
+        "nvidia-cublas-cu12": "12.4.5.8",
+        "nvidia-cuda-runtime-cu12": "12.4.127",
+        "nvidia-cudnn": null,
+        "nvidia-cudnn-cu13": "9.19.0.56",
+        "nvidia-cublas": "13.1.0.3",
+        "nvidia-cublas-cu13": null
+      },
+      "runtime": {
+        "libraries": {
+          "libcublasLt.so.12": {
+            "load_ok": true
+          },
+          "libcublas.so.12": {
+            "load_ok": true
+          },
+          "libcudnn.so.9": {
+            "load_ok": true,
+            "version": 92200
+          },
+          "libcudnn_ops.so.9": {
+            "load_ok": true
+          },
+          "libcudnn_cnn.so.9": {
+            "load_ok": true
+          },
+          "libcudnn_adv.so.9": {
+            "load_ok": true
+          },
+          "libcudnn_engines_precompiled.so.9": {
+            "load_ok": true
+          },
+          "libcudnn_engines_runtime_compiled.so.9": {
+            "load_ok": true
+          },
+          "libcudnn_heuristic.so.9": {
+            "load_ok": true
+          },
+          "libcudart.so.12": {
+            "load_ok": false,
+            "error": "libcudart.so.12: cannot open shared object file: No such file or directory"
+          }
+        },
+        "loaded_paths": [
+          "/usr/lib/x86_64-linux-gnu/libcudnn.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_adv.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_cnn.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_engines_precompiled.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_engines_runtime_compiled.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_graph.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_heuristic.so.9.22.0",
+          "/usr/lib/x86_64-linux-gnu/libcudnn_ops.so.9.22.0",
+          "/usr/local/cuda-12.9/targets/x86_64-linux/lib/libcublas.so.12.9.1.4",
+          "/usr/local/cuda-12.9/targets/x86_64-linux/lib/libcublasLt.so.12.9.1.4"
+        ]
+      },
+      "compatible_for_whisper": false,
+      "compatible_for_local_cuda_f5": false,
+      "compatible_for_shared_cuda": false,
+      "notes": [
+        "nvidia-smi not available",
+        "Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment",
+        "Conflicting NVIDIA wheel nvidia-cublas==13.1.0.3; rebuild a clean CUDA12 environment",
+        "Library shadowing: loader cuDNN 92200 != PyTorch cuDNN 90100",
+        "Library shadowing: cuDNN wheel 9.1.0.70 != loaded runtime 92200"
+      ],
+      "remediation": [
+        "Use a fresh environment with the pinned CUDA12 profile in requirements-cuda.txt; run python -m pip check.",
+        "Set LD_LIBRARY_PATH BEFORE Python starts to this environment's nvidia/cublas/lib, nvidia/cudnn/lib and nvidia/cuda_runtime/lib; remove stale system CUDA/cuDNN paths.",
+        "Do not symlink cuDNN8 to libcudnn.so.9 or mix CUDA11/12 wheels. See Documentation/cuDNN-compatibility.md.",
+        "If libcuda/cuInit/device detection fails, check the host NVIDIA driver, GPU access and NVIDIA Container Toolkit, not pip cuDNN packages."
+      ]
+    },
+    "f5_any_available": false,
+    "f5_any_probe_note": "F5-TTS HTTP not available at http://localhost:8880/synthesize",
+    "availability": {
+      "f5_cuda_local": {
+        "available": false,
+        "note": "CUDA compatibility failed (nvidia-smi not available; Conflicting NVIDIA wheel nvidia-cudnn-cu13==9.19.0.56; rebuild a clean CUDA12 environment)"
+      },
+      "f5_mlx": {
+        "available": false,
+        "note": "f5-tts-mlx not installed \u2014 run: pip install f5-tts-mlx"
+      },
+      "f5": {
+        "available": false,
+        "note": "F5-TTS HTTP not available at http://localhost:8880/synthesize"
+      },
+      "polly": {
+        "available": true,
+        "note": "Amazon Polly voice=Joanna engine=neural region=us-east-1"
+      }
+    },
+    "mos_selected_backends": {
+      "easy": null,
+      "moderate": null,
+      "difficult": null
+    }
+  },
+  "artifacts": {
+    "piper/easy": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_piper_easy.wav",
+    "polly/easy": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_polly_easy.wav",
+    "piper/moderate": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_piper_moderate.wav",
+    "polly/moderate": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_polly_moderate.wav",
+    "piper/difficult": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_piper_difficult.wav",
+    "polly/difficult": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_polly_difficult.wav",
+    "combined": "/home/argus/Documents/Therfour/benchmarks/benchmarks/results/TTS/CUDA/MOS_combined.wav"
+  },
+  "artifact_errors": {}
+}

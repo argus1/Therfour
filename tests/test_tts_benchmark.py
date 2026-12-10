@@ -286,6 +286,7 @@ def test_run_records_cold_warmup_and_warm_separately_and_saves_config(isolated, 
     monkeypatch.setattr(benchmark, "probe_f5_cuda_local_health", health)
     monkeypatch.setattr(benchmark, "probe_f5_mlx_health", lambda: (False, "unavailable"))
     monkeypatch.setattr(benchmark, "probe_f5_http_health", lambda: (False, "unavailable"))
+    monkeypatch.setattr(benchmark, "probe_polly_health", lambda: (False, "unavailable"))
     data = benchmark.run_benchmark()
     for backend in ("piper", "f5_cuda_local"):
         results = [r for r in data.results if r.backend == backend]

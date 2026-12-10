@@ -3,7 +3,7 @@
 torch==2.5.1
 torchaudio==2.5.1
 f5-tts==1.1.20
-piper-tts==1.4.2
+piper-tts==1.9.0
 # Keep F5's otherwise unbounded ML dependencies on the verified torch 2.5 line.
 # Newer resolutions may upgrade torch/CUDA and overwrite NVIDIA shared files
 # while pip check still succeeds (different wheel names own identical paths).

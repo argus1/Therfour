@@ -1,8 +1,9 @@
 """Text-to-speech service with Piper and optional experimental/HTTP/MLX/CUDA backends.
 
 Piper is invoked as a subprocess that reads text on stdin and writes raw
-16-bit PCM to stdout.  See https://github.com/rhasspy/piper for installation
-and voice-model download instructions.
+16-bit PCM to stdout.  The `piper` command comes from the piper-tts>=1.9 Python
+package (https://github.com/OHF-Voice/piper1-gpl); voice models come from
+https://huggingface.co/rhasspy/piper-voices.
 """
 
 from __future__ import annotations
@@ -280,6 +281,33 @@ class RivaSpeechSynthesizer:
         return await asyncio.get_running_loop().run_in_executor(_executor, run)
 
 
+@dataclass(frozen=True)
+class PollySpeechSynthesizer:
+    """Optional Amazon Polly unary TTS; blocking AWS call stays off the event loop."""
+
+    backend_name: str = "polly"
+
+    async def synthesize(
+        self,
+        text: str,
+        *,
+        voice: str | None = None,
+        language: str | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> np.ndarray:
+        def run() -> np.ndarray:
+            from app.services import polly
+
+            try:
+                samples, sample_rate = polly.synthesize(text)
+                return _resample_to_piper_rate(samples, sample_rate)
+            except Exception as exc:
+                # The message is not forwarded: AWS errors can include request details.
+                raise UnsupportedError(f"Polly synthesis failed ({type(exc).__name__})") from exc
+
+        return await asyncio.get_running_loop().run_in_executor(_executor, run)
+
+
 def _synthesize_piper_tensorrt_sync(
     text: str,
     *,
@@ -472,6 +500,8 @@ def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
         return PiperTensorRTSpeechSynthesizer()
     if normalized == "riva":
         return RivaSpeechSynthesizer()
+    if normalized == "polly":
+        return PollySpeechSynthesizer()
     if normalized == "f5_http":
         return F5HTTPSpeechSynthesizer()
     if normalized == "f5_mlx_local":
@@ -483,7 +513,7 @@ def _build_backend_synthesizer(backend: str) -> SpeechSynthesizer:
 
 def _build_synthesizer() -> SpeechSynthesizer:
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if primary.backend_name not in ("riva", "piper_tensorrt") and (
+    if primary.backend_name not in ("riva", "piper_tensorrt", "polly") and (
         settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
     ):
         return primary
@@ -493,7 +523,7 @@ def _build_synthesizer() -> SpeechSynthesizer:
 def build_session_synthesizer() -> SpeechSynthesizer:
     """Build a synthesizer suitable for one call session with sticky fallback."""
     primary = _build_backend_synthesizer(settings.tts_backend)
-    if primary.backend_name not in ("riva", "piper_tensorrt") and (
+    if primary.backend_name not in ("riva", "piper_tensorrt", "polly") and (
         settings.tts_fallback_backend != "piper" or primary.backend_name == "piper"
     ):
         return primary
@@ -706,6 +736,12 @@ def _select_voice(voice: str | None, language: str | None, backend: str) -> Voic
             model_path="",
             sample_rate=PIPER_SAMPLE_RATE,
         )
+    if backend == "polly":
+        return VoiceSelection(
+            voice_id=f"{settings.polly_voice_id}:{settings.polly_engine}",
+            model_path="",
+            sample_rate=PIPER_SAMPLE_RATE,
+        )
     if backend in ("f5_http", "f5_mlx_local", "f5_cuda_local"):
         voice_id = _resolve_f5_voice(language=language, requested_voice=voice)
         return VoiceSelection(
@@ -760,14 +796,34 @@ def _build_piper_cmd(selection: VoiceSelection, options: dict[str, float | int])
         "--output_raw",
         "--length_scale",
         str(options["length_scale"]),
-        "--noise_scale",
-        str(options["noise_scale"]),
-        "--noise_w",
-        str(options["noise_w"]),
     ]
+    if "noise_scale" in options:
+        cmd.extend(["--noise_scale", str(options["noise_scale"])])
+    if "noise_w" in options:
+        cmd.extend(["--noise_w", str(options["noise_w"])])
     if "speaker" in options:
         cmd.extend(["--speaker", str(options["speaker"])])
     return cmd
+
+
+def _build_piper_cmd_for_request(
+    selection: VoiceSelection,
+    options: dict[str, float | int],
+    requested_options: dict[str, Any] | None,
+) -> list[str]:
+    """Build the Piper command, leaving noise flags to the voice's own defaults.
+
+    Each voice ships its tuned inference defaults in its model JSON (Amy:
+    0.5/0.333, Lessac and LibriTTS-R: 0.667/0.8). Piper applies them when the
+    flags are omitted, so only forward noise values the caller set explicitly.
+    """
+    explicit = {_OPTION_ALIASES.get(key) for key in (requested_options or {})}
+    voice_options = {
+        key: value
+        for key, value in options.items()
+        if key not in ("noise_scale", "noise_w") or key in explicit
+    }
+    return _build_piper_cmd(selection, voice_options)
 
 
 def _decode_wav_or_pcm16(raw_audio: bytes, sample_rate_hint: int) -> tuple[np.ndarray, int]:
@@ -813,7 +869,7 @@ def _synthesize_piper(
 
     selection = _select_voice(voice=voice, language=language, backend="piper")
     resolved_options = _normalize_options(options)
-    cmd = _build_piper_cmd(selection, resolved_options)
+    cmd = _build_piper_cmd_for_request(selection, resolved_options, options)
     try:
         result = subprocess.run(
             cmd,

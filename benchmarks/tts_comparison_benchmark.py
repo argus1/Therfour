@@ -158,7 +158,7 @@ class BenchmarkReport:
         self.results.append(r)
 
     def summarise(self) -> None:
-        for backend in ("piper", "f5", "f5_mlx", "f5_cuda_local"):
+        for backend in ("piper", "f5", "f5_mlx", "f5_cuda_local", "polly"):
             for passage in PASSAGES:
                 pid = passage["id"]
                 runs = [
@@ -248,6 +248,39 @@ def synthesize_f5(text: str, voice: str = F5_VOICE) -> tuple[bytes, float]:
             raise RuntimeError("F5-TTS JSON response contains no audio field")
         audio_bytes = base64.b64decode(encoded)
     return audio_bytes, latency_ms
+
+
+def synthesize_polly(text: str) -> tuple[bytes, float]:
+    """Return (wav_bytes, latency_ms) through the application's Polly adapter.
+
+    Latency is the full network round trip to the Polly API from this host.
+    """
+    from app.services import polly  # noqa: PLC0415
+
+    t0 = time.perf_counter()
+    samples, sample_rate = polly.synthesize(text)
+    latency_ms = (time.perf_counter() - t0) * 1000.0
+    return _pcm_float_to_wav_bytes(samples, sample_rate), latency_ms
+
+
+def probe_polly_health() -> tuple[bool, str]:
+    """Return (available, note) without calling Polly (no cost, no latency)."""
+    try:
+        boto3 = importlib.import_module("boto3")
+    except ImportError:
+        return False, "boto3 not installed; run: pip install -r requirements-polly.txt"
+    try:
+        credentials = boto3.Session().get_credentials()
+    except Exception as exc:  # e.g. missing botocore[crt] for `aws login` credentials
+        return False, f"AWS credential resolution failed ({type(exc).__name__}): {exc}"
+    if credentials is None:
+        return False, "no AWS credentials resolved (set AWS_PROFILE or credentials)"
+    from app.core.config import settings  # noqa: PLC0415
+
+    return True, (
+        f"Amazon Polly voice={settings.polly_voice_id} engine={settings.polly_engine} "
+        f"region={settings.polly_region}"
+    )
 
 
 # ── audio file helpers ────────────────────────────────────────────────────────
@@ -417,6 +450,7 @@ def generate_mos_files(report: BenchmarkReport) -> dict[str, Path]:
         "f5_cuda_local": synthesize_f5_cuda_local,
         "f5_mlx": synthesize_f5_mlx,
         "f5": synthesize_f5,
+        "polly": synthesize_polly,
     }
     for passage in PASSAGES:
         pid = passage["id"]
@@ -699,6 +733,10 @@ def run_benchmark() -> BenchmarkReport:
         else (f5_mlx_probe_note if f5_mlx_available else f5_http_probe_note)
     )
 
+    print("── Probing Amazon Polly …", end=" ", flush=True)
+    polly_available, polly_probe_note = probe_polly_health()
+    print(f"{'available' if polly_available else 'UNAVAILABLE'} — {polly_probe_note}")
+
     report.config.update({
         "cuda_compatibility": cuda_report,
         "f5_any_available": f5_available, "f5_any_probe_note": f5_probe_note,
@@ -706,12 +744,14 @@ def run_benchmark() -> BenchmarkReport:
             "f5_cuda_local": {"available": f5_cuda_available, "note": f5_cuda_probe_note},
             "f5_mlx": {"available": f5_mlx_available, "note": f5_mlx_probe_note},
             "f5": {"available": f5_http_available, "note": f5_http_probe_note},
+            "polly": {"available": polly_available, "note": polly_probe_note},
         },
     })
     for backend, available, synthesize in (
         ("f5_cuda_local", f5_cuda_available, synthesize_f5_cuda_local),
         ("f5_mlx", f5_mlx_available, synthesize_f5_mlx),
         ("f5", f5_http_available, synthesize_f5),
+        ("polly", polly_available, synthesize_polly),
     ):
         if available:
             _measure_phase(report, backend, synthesize, "cold")
@@ -843,6 +883,20 @@ def run_benchmark() -> BenchmarkReport:
                         error=str(exc),
                     ))
                     print(f"  f5_http run {run}: FAILED — {exc}")
+
+            # Amazon Polly (network call; opt-in via available credentials)
+            if polly_available:
+                try:
+                    audio_bytes, latency_ms = synthesize_polly(text)
+                    report.add(SynthesisResult(
+                        "polly", pid, run, latency_ms, len(audio_bytes), True,
+                    ))
+                    print(f"  polly run {run}: {latency_ms:.1f} ms  {len(audio_bytes)//1024} KB")
+                except Exception as exc:
+                    report.add(SynthesisResult(
+                        "polly", pid, run, None, None, False, str(exc),
+                    ))
+                    print(f"  polly run {run}: FAILED — {exc}")
 
     report.summarise()
 

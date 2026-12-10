@@ -47,7 +47,7 @@ flowchart TD
 ### Prerequisites
 
 - Python 3.11+
-- [Piper binary](https://github.com/rhasspy/piper/releases) on your `$PATH`
+- Piper 1.9+ (`pip install "piper-tts>=1.9,<2"`; provides the `piper` command)
 - [Ollama](https://ollama.com) running locally with your chosen model pulled
 - A Twilio account with a voice-capable phone number
 
@@ -67,11 +67,12 @@ wget -q https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libr
 wget -q https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx.json \
      -O models/en_US-libritts_r-medium.onnx.json
 
-# English (US) – amy medium voice
-wget -q https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium/en_US-amy-medium.onnx \
-     -O models/en_US-amy-medium.onnx
-wget -q https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium/en_US-amy-medium.onnx.json \
-     -O models/en_US-amy-medium.onnx.json
+# English (US) – amy medium voice. Requires Piper 1.5+; use this revision, the
+# older v1.0.0 file is a different model. Already tracked in models/piper/.
+wget -q https://huggingface.co/rhasspy/piper-voices/resolve/3aa81dc90fa03bbac332095ba85e1f705d495d13/en/en_US/amy/medium/en_US-amy-medium.onnx \
+     -O models/piper/en_US-amy-medium.onnx
+wget -q https://huggingface.co/rhasspy/piper-voices/resolve/3aa81dc90fa03bbac332095ba85e1f705d495d13/en/en_US/amy/medium/en_US-amy-medium.onnx.json \
+     -O models/piper/en_US-amy-medium.onnx.json
 ```
 
 ### 3 – Pull an Ollama model

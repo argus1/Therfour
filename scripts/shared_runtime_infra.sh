@@ -11,7 +11,7 @@ need() { command -v "$1" >/dev/null || fail "Required local command missing: $1"
 validate() {
     bash -n "$root/scripts/shared_runtime_infra.sh"
     need cfn-lint
-    cfn-lint "$template" "$root/infra/shared-runtime-identity.yaml" "$root/infra/shared-runtime-controls.yaml" "$root/infra/shared-runtime-host-access.yaml"
+    cfn-lint "$template" "$root/infra/shared-runtime-identity.yaml" "$root/infra/shared-runtime-controls.yaml" "$root/infra/shared-runtime-host-access.yaml" "$root/infra/shared-runtime-edge.yaml"
 }
 action=${1:-validate}
 case "$action" in validate|plan|create|delete) ;; *) fail 'Use validate | plan CONFIG | create CONFIG | delete CONFIG';; esac

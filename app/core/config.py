@@ -172,8 +172,15 @@ class Settings(BaseSettings):
     vad_preroll_ms: int = 96
 
     # ── TTS ──────────────────────────────────────────────────────────────────
-    tts_backend: Literal["piper", "piper_tensorrt", "f5_http", "f5_mlx_local", "f5_cuda_local", "riva"] = "f5_http"
+    tts_backend: Literal[
+        "piper", "piper_tensorrt", "f5_http", "f5_mlx_local", "f5_cuda_local", "riva", "polly",
+    ] = "f5_http"
     tts_fallback_backend: Literal["none", "piper"] = "piper"
+    # Optional Amazon Polly (needs boto3 and AWS credentials; not used by default).
+    polly_voice_id: str = "Joanna"
+    polly_engine: Literal["standard", "neural", "long-form", "generative"] = "neural"
+    polly_region: str = "us-east-1"
+    polly_timeout_s: float = Field(default=5.0, gt=0, le=30)
     # Optional external Riva gRPC services. No SDK/model import on default paths.
     riva_asr_server: str = "localhost:50051"
     riva_tts_server: str = "localhost:50052"

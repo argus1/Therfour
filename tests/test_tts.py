@@ -122,6 +122,36 @@ async def test_synthesize_maps_options_to_piper_flags() -> None:
 
 
 @pytest.mark.asyncio
+async def test_synthesize_leaves_noise_flags_to_voice_defaults() -> None:
+    """Without caller overrides Piper must apply the voice's own noise defaults."""
+    fake_pcm = np.zeros(tts_service.PIPER_SAMPLE_RATE, dtype=np.int16).tobytes()
+    mock_result = MagicMock(returncode=0, stdout=fake_pcm)
+
+    with patch.object(tts_service.settings, "tts_backend", "piper"):
+        with patch("subprocess.run", return_value=mock_result) as run_mock:
+            await tts_service.synthesize("hello", options={"rate": 2.0})
+
+    cmd = run_mock.call_args.args[0]
+    assert "--noise_scale" not in cmd
+    assert "--noise_w" not in cmd
+    assert cmd[cmd.index("--length_scale") + 1] == "0.5"
+
+
+@pytest.mark.asyncio
+async def test_synthesize_forwards_only_the_noise_flag_the_caller_set() -> None:
+    fake_pcm = np.zeros(tts_service.PIPER_SAMPLE_RATE, dtype=np.int16).tobytes()
+    mock_result = MagicMock(returncode=0, stdout=fake_pcm)
+
+    with patch.object(tts_service.settings, "tts_backend", "piper"):
+        with patch("subprocess.run", return_value=mock_result) as run_mock:
+            await tts_service.synthesize("hello", options={"noise": 0.3})
+
+    cmd = run_mock.call_args.args[0]
+    assert cmd[cmd.index("--noise_scale") + 1] == "0.3"
+    assert "--noise_w" not in cmd
+
+
+@pytest.mark.asyncio
 async def test_synthesize_f5_posts_healthcoacher_style_payload() -> None:
     """F5 backend should send text/voice/language payload compatible with HealthCoacher."""
 

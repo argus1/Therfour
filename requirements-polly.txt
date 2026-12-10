@@ -1,0 +1,3 @@
+# Optional: Amazon Polly TTS backend (TTS_BACKEND=polly) and benchmark.
+# `crt` is required by boto3 when credentials come from `aws login`.
+boto3[crt]>=1.34
