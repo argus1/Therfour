@@ -122,7 +122,8 @@ def admit(client):
 
 
 def ws_headers(path="/calls/stream"):
-    return {"x-twilio-signature": signature(ORIGIN + path)}
+    # Twilio signs the upgrade request with the wss:// Stream URL (live-verified).
+    return {"x-twilio-signature": signature("wss" + ORIGIN[5:] + path)}
 
 
 def test_sandbox_defaults_and_bounds():
@@ -288,7 +289,9 @@ def test_signature_requires_exact_origin_and_port(sandbox, bad_url):
 
 
 @pytest.mark.parametrize("path,headers", [("/calls/stream", {}), ("/calls/stream?x=2", ws_headers("/calls/stream?x=1")),
-                                           ("/calls/stream", {"x-twilio-signature": "x" * 28})])
+                                           ("/calls/stream", {"x-twilio-signature": "x" * 28}),
+                                           # https-signed upgrade: Twilio signs the wss:// Stream URL.
+                                           ("/calls/stream", {"x-twilio-signature": signature(ORIGIN + "/calls/stream")})])
 def test_upgrade_rejected_before_session(sandbox, path, headers):
     client, sessions = sandbox
     with pytest.raises(WebSocketDisconnect):
@@ -430,6 +433,24 @@ def test_allowed_transfer_still_requires_legacy_policy(sandbox, monkeypatch):
     monkeypatch.setattr(settings, "transfer_allow_custom_targets", False)
     with pytest.raises(ValueError):
         telephony.build_transfer_twiml("number", TARGET, "Synthetic")
+
+
+def test_catalog_gates_voicemail_transfer_and_emergency_stays_denied(sandbox, monkeypatch, tmp_path):
+    voicemail, other = "+13235550100", "+13235550199"
+    catalog = tmp_path / "services.json"
+    catalog.write_text(json.dumps({"version": 1, "services": [{
+        "id": "office_voicemail", "name": "Office Voicemail", "description": "Leave a message",
+        "target_kind": "number", "target": voicemail, "keywords": ["voicemail"]}]}))
+    for key, value in {"transfer_services_enabled": True, "transfer_services_config_path": str(catalog),
+                       "transfer_allowed_numbers": f"{voicemail},{other}",
+                       "telephony_outbound_allowlist": f"{TARGET},{voicemail},{other}"}.items():
+        monkeypatch.setattr(settings, key, value)
+    assert voicemail in telephony.build_transfer_twiml("number", voicemail, "Synthetic")
+    with pytest.raises(ValueError, match="catalog"):  # allowlisted but not in the catalog
+        telephony.build_transfer_twiml("number", other, "Synthetic")
+    for emergency in ("911", "988", "+1911"):
+        with pytest.raises(ValueError, match="Sandbox"):
+            telephony.build_transfer_twiml("number", emergency, "Synthetic")
 
 
 def owned_grant():

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "client_office_voicemail",
+      "name": "Harm Reduction Office Voicemail",
+      "description": "Use when the caller wants to leave a message for the harm reduction office or asks for a callback.",
+      "target_kind": "number",
+      "target": "+13235550100",
+      "keywords": ["voicemail", "leave a message", "callback", "harm reduction", "office"]
+    }
+  ]
+}

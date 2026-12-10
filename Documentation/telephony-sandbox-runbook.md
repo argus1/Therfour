@@ -154,3 +154,65 @@ Current validation covers Compose rendering, not launched container enforcement,
 real inference on EC2, call quality, security gates or cloud billing controls.
 Record each unavailable check as blocked, never as passed. See the latest issue
 comments for the executed local test count and outstanding provider/region inputs.
+
+## 9. First credentialed T4 deployment record (2026-12-10)
+
+Host `g4dn.xlarge` (T4 16 GB, us-east-2c), Docker data-root and models on the
+`/srv/therfour-models` ext4 volume (`defaults,nodev,nosuid,nofail`), SSM access
+only, host security group with TCP 8000 ingress from the CloudFront prefix list
+and TCP 443 egress only.
+
+Deploy procedure: ship the source to `/srv/therfour-models/runtime/app-src`
+(hash-verified), build the `.env` (mode 0600) on the host from the SSM runtime
+environment parameter, then run, from that directory:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml \
+  -f docker-compose.telephony.yml up -d --build
+```
+
+Never add `docker-compose.sandbox.yml` here: it blanks the provider credentials and
+binds loopback. Because egress is 443 only, the host-local Dockerfile copy switches
+the apt sources to https (not committed). Effective backends: Whisper `small` on
+CUDA float16, Piper `amy`, Ollama `qwen2.5:3b` (RAG off).
+
+Verified through the CloudFront edge: signature, account, caller, call-SID,
+rate-limit and one-call negative tests; a scripted Twilio REST call from the
+verified caller ID to the dedicated number reached the stream and produced two
+STT -> LLM -> Piper responses, with call content redacted in logs
+(`LOG_CALL_CONTENT=false`). The edge CloudFront Function allows only
+`POST /calls/inbound`, `POST /calls/transfer-completed` and `GET /calls/stream`;
+`/health`, `/docs` and `/openapi.json` return 403 at the edge (probe health on the
+host through SSM instead).
+
+Operational findings:
+
+- Twilio signs the WebSocket upgrade with the `wss://` Stream URL; webhooks are
+  signed with the `https://` URL.
+- Ollama `keep_alive` must be a duration with a unit (for example `30m`) or a
+  number; the string `-1` is rejected with HTTP 400.
+- A cold model load takes longer than the app's per-turn LLM timeout, so the first
+  turn fails ("Load failed", client aborted). Warm the model (for example
+  `docker compose exec ollama ollama run qwen2.5:3b --keepalive 30m "hello"`)
+  before every validation window.
+- A finished call keeps the single admission slot until its 300 s deadline, so a
+  second call within five minutes is answered 409 (Twilio "busy").
+- All CloudFront peers share one rate-limit bucket, so unauthenticated traffic
+  can exhaust it and block a real call.
+
+### Enabling the client voicemail transfer (host-local, 2026-12-10)
+
+Non-emergency transfers are closed by default in `docker-compose.telephony.yml`.
+To allow a transfer to the client office voicemail number, on the host:
+
+1. Create a catalog file outside the repo (copy
+   `config/transfer_services.telephony.example.json` and set the real E.164 number).
+2. In the host dotenv (mode 0600) set `TRANSFER_SERVICES_ENABLED=true`,
+   `TRANSFER_ALLOW_CUSTOM_TARGETS=true`, `TRANSFER_ALLOWED_NUMBERS=<number>`,
+   `TRANSFER_SERVICES_FILE=<absolute path of the catalog>`, and append the number to
+   `TELEPHONY_OUTBOUND_ALLOWLIST` (all three lists must contain it).
+3. Recreate the app container. The caller is still asked for verbal permission
+   before the transfer; 911/988, SIP and unlisted numbers stay denied.
+
+A completed test call dials the client number, so announce test windows to the
+client first and keep the number out of logs and issue comments.

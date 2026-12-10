@@ -1,0 +1,66 @@
+# Credentialed Twilio sandbox profile for the shared runtime host (#16/#17).
+# Order: base, GPU, then this file. Do NOT combine with docker-compose.sandbox.yml:
+# that profile blanks provider credentials and binds loopback only.
+#
+# The app publishes only on the host's private address so that the CloudFront VPC
+# origin can reach it; the host security group allows TCP 8000 from the CloudFront
+# origin-facing prefix list only. Provider credentials and the approved-caller list
+# come from the protected host dotenv (mode 0600), never from this file.
+# Requires Compose >= 2.24.4 for !override/!reset.
+#
+# Set TELEPHONY_BIND_ADDRESS (the host private IPv4) in the dotenv or environment.
+# The app refuses to start without it, so it cannot fall back to a public bind.
+services:
+  app:
+    ports: !override
+      - "${TELEPHONY_BIND_ADDRESS:?set the host private IPv4}:8000:8000"
+    volumes:
+      # Host-local transfer catalog (kept out of the repo; see
+      # config/transfer_services.telephony.example.json). Unused while disabled.
+      - ${TRANSFER_SERVICES_FILE:-/dev/null}:/run/transfer_services.json:ro
+    environment:
+      DEBUG: "false"
+      # Admission control: signature, account, approved caller, rate/one-call limits.
+      TELEPHONY_SANDBOX_ENABLED: "true"
+      ASTERISK_ENABLED: "false"
+      ASTERISK_ARI_PASSWORD: ""
+      ASTERISK_MEDIA_PASSWORD: ""
+      TRANSFER_HARNESS_ENABLED: "false"
+      SIMULATION_HARNESS_ENABLED: "false"
+      # Non-emergency transfers stay blocked unless the host dotenv opts in. A target
+      # must be in ALL of: the catalog file, TRANSFER_ALLOWED_NUMBERS and
+      # TELEPHONY_OUTBOUND_ALLOWLIST; 911/988 are always denied by the sandbox.
+      TRANSFER_ALLOW_CUSTOM_TARGETS: "${TRANSFER_ALLOW_CUSTOM_TARGETS:-false}"
+      TRANSFER_SERVICES_ENABLED: "${TRANSFER_SERVICES_ENABLED:-false}"
+      TRANSFER_SERVICES_CONFIG_PATH: /run/transfer_services.json
+      TRANSFER_ALLOWED_NUMBERS: "${TRANSFER_ALLOWED_NUMBERS:-}"
+      TRANSFER_ALLOWED_SIP_DOMAINS: ""
+      TRANSFER_POST_CALL_REOPEN_MODE: "off"
+      TRANSFER_CUSTOM_POST_CALL_REOPEN_MODE: "off"
+      TRANSFER_STAY_ON_LINE_ENABLED: "false"
+      LOG_CALL_CONTENT: "false"
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 2.0
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ollama:
+    ports: !reset []
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_MAX_QUEUE: "1"
+    mem_limit: 6g
+    memswap_limit: 6g
+    cpus: 2.0
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

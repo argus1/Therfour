@@ -339,7 +339,8 @@ def test_edge_template_cloudfront_only_and_inert_by_default():
     template = load("shared-runtime-edge.yaml")
     resources = template["Resources"]
     assert {r["Type"] for r in resources.values()} == {
-        "AWS::EC2::SecurityGroupIngress", "AWS::CloudFront::VpcOrigin", "AWS::CloudFront::Distribution"}
+        "AWS::EC2::SecurityGroupIngress", "AWS::CloudFront::VpcOrigin", "AWS::CloudFront::Distribution",
+        "AWS::CloudFront::Function"}
     params = template["Parameters"]
     assert params["ApprovedRegion"]["AllowedValues"] == ["us-east-2"]
     assert params["DistributionEnabled"]["Default"] == "false"
@@ -362,6 +363,13 @@ def test_edge_template_cloudfront_only_and_inert_by_default():
     assert edge_origin["VpcOriginConfig"]["VpcOriginId"] == {"Ref": "HostVpcOrigin"}
     assert "CustomOriginConfig" not in edge_origin and "S3OriginConfig" not in edge_origin
     assert not any("PricingPlan" in str(r) for r in resources.values())
+    # Only the Twilio routes pass the edge; docs, openapi, health and admin are 403.
+    code = resources["PathAllowlistFunction"]["Properties"]["FunctionCode"]
+    for route in ("/calls/inbound", "/calls/transfer-completed", "/calls/stream"):
+        assert route in code
+    for blocked in ("/docs", "/openapi.json", "/health"):
+        assert blocked not in code
+    assert behavior["FunctionAssociations"][0]["EventType"] == "viewer-request"
 
 
 def test_validate_offline_and_linter_failure(workflow):

@@ -65,6 +65,23 @@ Resources:
         OriginProtocolPolicy: http-only
       Tags:
         - {Key: 'therfour:source', Value: shared-runtime-infra}
+  PathAllowlistFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: {Fn::Sub: '${AWS::StackName}-path-allowlist'}
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Only the three Twilio sandbox routes reach the origin; all else is 403 at the edge.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var r = event.request;
+          var p = r.uri;
+          var ok = (r.method === 'POST' && (p === '/calls/inbound' || p === '/calls/transfer-completed')) ||
+                   (r.method === 'GET' && p === '/calls/stream');
+          if (ok) { return r; }
+          return {statusCode: 403, statusDescription: 'Forbidden'};
+        }
   EdgeDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -92,6 +109,10 @@ Resources:
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
           # Managed AllViewer: forwards X-Twilio-Signature and the WebSocket upgrade headers.
           OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          # Route allowlist: /docs, /openapi.json, /health and admin routes never reach the origin.
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: {Fn::GetAtt: [PathAllowlistFunction, FunctionMetadata.FunctionARN]}
 Outputs:
   PublicOrigin:
     Description: Value for TELEPHONY_PUBLIC_ORIGIN (HTTPS; use wss on the same host).

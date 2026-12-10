@@ -77,7 +77,10 @@ def verify_signature(connection, params=None) -> None:
     raw_path = connection.scope.get("raw_path", path.encode("ascii"))
     if raw_path != path.encode("ascii") or connection.scope.get("root_path", ""):
         deny()
-    url = public_url(path) + suffix
+    # Twilio signs the Media Streams upgrade with the exact wss:// Stream URL
+    # (verified against a live call, 2026-12-10); webhooks use the https:// URL.
+    is_ws = connection.scope.get("type") == "websocket"
+    url = public_url(path, websocket=is_ws) + suffix
     signature = connection.headers.get("x-twilio-signature", "")
     if len(signature) != 28 or not signature.isascii():
         deny()

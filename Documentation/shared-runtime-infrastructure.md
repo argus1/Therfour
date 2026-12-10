@@ -336,11 +336,31 @@ against AWS or the host.
   values unless `LOG_CALL_CONTENT=true` (default false; keep off). The app writes
   no recordings or transcripts; tests assert both.
 
-## Public edge: CloudFront with a VPC origin (source-only, not deployed)
+## Public edge: CloudFront with a VPC origin (deployed 2026-12-10)
 
 [shared-runtime-edge.yaml](../infra/shared-runtime-edge.yaml) gives Twilio a
 stable `https://<id>.cloudfront.net` hostname (and `wss://` on the same host for
 media streams) without a domain, certificate or public host IP.
+
+**Decision (2026-12-10, owner):** testing uses the default CloudFront hostname.
+No custom domain is used, so there is no ACM certificate, no `us-east-1` region
+exception and no DNS change at Porkbun or for `nikkyhealth.com`. `hcavra.com` and
+`nikkyhealth.com` stay unused for this sandbox. This resolves the domain question;
+the origin still does not exist until the edge stack is created.
+
+**Applied 2026-12-10 (root session, owner-approved live window):** the host was
+started at 10:29:35Z (the 2-hour watchdog execution started, so its trigger is now
+validated; SSM went Online). Before the start its security group was replaced with
+`sg-00e72f57c70ca7383` (`therfour-shared-runtime-host`: no ingress, TCP 443 egress),
+because the host receives a public IP on start and the old `launch-wizard-2` allowed
+22 and 8787 from anywhere. Stack `therfour-shared-runtime-edge` is `CREATE_COMPLETE`
+with `DistributionEnabled=true`; the origin is `https://d2um5kkeq7l02a.cloudfront.net`
+(distribution `EKVGP6QAEXFA7`, VPC origin `vo_1yJnwo5dI2eEJU7woBsCak`), and the
+only ingress is TCP 8000 from the CloudFront origin-facing prefix list. The VPC origin
+was accepted although the host is in a default-VPC public subnet with a public IP.
+Nothing listens on port 8000 yet: the origin returns 504 and HTTP viewers get 403
+(HTTPS-only). `TELEPHONY_PUBLIC_ORIGIN` is not set and the Twilio webhook is not
+configured. `launch-wizard-2` is unattached but still exists.
 
 - Resources: one ingress rule (CloudFront origin-facing prefix list, app port
   8000 only), one VPC origin targeting the host instance (HTTP only), one

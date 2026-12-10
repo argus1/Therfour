@@ -20,11 +20,12 @@ def compose_config(tmp_path):
     version = subprocess.run(["docker", "compose", "version"], capture_output=True, timeout=10)
     if version.returncode:
         pytest.skip("Docker Compose v2 is not installed")
-    for name in ("docker-compose.yml", "docker-compose.gpu.yml", "docker-compose.sandbox.yml"):
+    for name in ("docker-compose.yml", "docker-compose.gpu.yml", "docker-compose.sandbox.yml",
+                 "docker-compose.telephony.yml"):
         shutil.copyfile(ROOT / name, tmp_path / name)
     (tmp_path / ".env").write_text("WHISPER_DEVICE=cpu\nWHISPER_COMPUTE_TYPE=int8\n")
 
-    def render(*, gpu=False, sandbox=False, **overrides):
+    def render(*, gpu=False, sandbox=False, telephony=False, **overrides):
         env = {key: value for key, value in os.environ.items()
                if not key.startswith(("COMPOSE_", "GPU_WHISPER_"))
                and key not in {"NVIDIA_GPU_COUNT", "INSTALL_BENCHMARK_DEPS"}}
@@ -34,6 +35,8 @@ def compose_config(tmp_path):
             command.extend(["-f", str(tmp_path / "docker-compose.gpu.yml")])
         if sandbox:
             command.extend(["-f", str(tmp_path / "docker-compose.sandbox.yml")])
+        if telephony:
+            command.extend(["-f", str(tmp_path / "docker-compose.telephony.yml")])
         result = subprocess.run(
             command + ["config", "--format", "json"],
             cwd=tmp_path, env=env, capture_output=True, text=True, timeout=20, check=True,

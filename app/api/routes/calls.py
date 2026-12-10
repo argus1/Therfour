@@ -214,7 +214,9 @@ async def _sandbox_media_stream(websocket: WebSocket) -> None:
         async with asyncio.timeout(remaining):
             session = CallSession(security.BoundedStream(websocket, grant, start))
             await session.handle()
-    except (HTTPException, TimeoutError, WebSocketDisconnect):
+    except HTTPException as exc:
+        logger.warning("Sandbox media stream rejected (status=%s)", exc.status_code)
+    except (TimeoutError, WebSocketDisconnect):
         pass
     except Exception:
         # No exception text/trace: provider payloads or credentials may be present.
