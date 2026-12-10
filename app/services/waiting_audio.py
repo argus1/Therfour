@@ -36,6 +36,11 @@ _PHRASE_FILES_BY_LANGUAGE = {
         "phrase_ja-JP_i_need_a_moment_to_come_up_with_a_good_response.wav",
         "phrase_ja-JP_good_question.wav",
     ],
+    "es-MX": [
+        "phrase_es-MX_let_me_think_about_that.wav",
+        "phrase_es-MX_i_need_a_moment_to_come_up_with_a_good_response.wav",
+        "phrase_es-MX_good_question.wav",
+    ],
 }
 _AMBIENT_FILES = [
     "ambient_thinking_1.wav",
@@ -86,6 +91,8 @@ def _resolve_phrase_language(language: str | None) -> str:
         return "zh-CN"
     if normalized.startswith("ja"):
         return "ja-JP"
+    if normalized.startswith("es"):
+        return "es-MX"
     return "en-US"
 
 

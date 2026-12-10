@@ -6,6 +6,41 @@ from dataclasses import dataclass
 from enum import Enum
 import re
 
+from app.services.localization import fold_text
+
+
+# Spanish markers are matched on accent-folded text at word boundaries; a
+# trailing "~" marks a word stem (prefix match), e.g. "abrumad~" -> abrumado/a.
+_ES_DISTRESS = (
+    "me siento", "abrumad~", "ansios~", "asustad~", "tengo miedo", "estoy sol~",
+    "sin esperanza", "estresad~", "deprimid~", "es demasiado", "no se que hacer",
+)
+_ES_AMBIGUOUS_SAFETY = (
+    "no estoy a salvo", "no estoy segur~", "hacerme dano", "lastimarme",
+    "voy a usar", "podria usar", "recaida", "esta noche", "ahora mismo",
+)
+_ES_FACTUAL = (
+    "que es", "como puedo", "como se", "donde puedo", "explica", "diferencia entre",
+    "dosis", "naloxona", "sobredosis", "jeringa~", "aguja~", "fentanilo",
+    "abstinencia", "infeccion", "prueba de", "tratamiento",
+)
+_ES_UNDERSTANDING_GAP = (
+    "no entiendo", "que significa", "que quieres decir", "puedes explicar",
+    "explicame", "puedes repetir", "repite", "demasiada informacion", "estoy confundid~",
+)
+_ES_LIGHT_ACK = (
+    "vale", "esta bien", "supongo", "quiza~", "no estoy segur~", "creo que si", "entendido",
+)
+
+
+def _has_spanish_marker(folded: str, markers: tuple[str, ...]) -> bool:
+    for marker in markers:
+        stem = marker.endswith("~")
+        core = re.escape(marker[:-1] if stem else marker)
+        if re.search(rf"\b{core}" + ("" if stem else r"\b"), folded):
+            return True
+    return False
+
 
 class TurnStrategy(str, Enum):
     RAPPORT_BUILDING = "rapport_building"
@@ -23,19 +58,20 @@ class TurnStrategyDecision:
 
 def classify_turn(user_text: str, history: list[dict]) -> TurnStrategyDecision:
     text = (user_text or "").strip().lower()
+    folded = fold_text(text)
     if not text:
         return TurnStrategyDecision(
             strategy=TurnStrategy.INFO_GATHERING_NO_RAG,
             reason="empty_or_minimal_text",
         )
 
-    if _shows_understanding_gap(text):
+    if _shows_understanding_gap(text) or _has_spanish_marker(folded, _ES_UNDERSTANDING_GAP):
         return TurnStrategyDecision(
             strategy=TurnStrategy.EXPLANATION_RAG_OPTIONAL,
             reason="caller_signaled_understanding_gap",
         )
 
-    if _should_run_understanding_check(text, history):
+    if _should_run_understanding_check(text, history, folded):
         return TurnStrategyDecision(
             strategy=TurnStrategy.UNDERSTANDING_CHECK_NO_RAG,
             reason="followup_after_complex_prior_assistant_turn",
@@ -69,8 +105,12 @@ def classify_turn(user_text: str, history: list[dict]) -> TurnStrategyDecision:
         "right now",
     }
 
-    has_distress = any(marker in text for marker in distress_markers)
-    has_ambiguous_safety = any(marker in text for marker in ambiguous_safety_markers)
+    has_distress = any(marker in text for marker in distress_markers) or _has_spanish_marker(
+        folded, _ES_DISTRESS
+    )
+    has_ambiguous_safety = any(
+        marker in text for marker in ambiguous_safety_markers
+    ) or _has_spanish_marker(folded, _ES_AMBIGUOUS_SAFETY)
 
     # If the caller sounds distressed and safety context is unclear, prioritize
     # concise clarifying questions over retrieval-heavy informational responses.
@@ -99,7 +139,9 @@ def classify_turn(user_text: str, history: list[dict]) -> TurnStrategyDecision:
         "testing",
         "treatment",
     }
-    if any(marker in text for marker in factual_markers):
+    if any(marker in text for marker in factual_markers) or _has_spanish_marker(
+        folded, _ES_FACTUAL
+    ):
         return TurnStrategyDecision(
             strategy=TurnStrategy.TASK_OR_KNOWLEDGE_RAG_ELIGIBLE,
             reason="factual_or_procedural_request",
@@ -156,7 +198,7 @@ def _shows_understanding_gap(text: str) -> bool:
     return any(marker in text for marker in markers)
 
 
-def _should_run_understanding_check(text: str, history: list[dict]) -> bool:
+def _should_run_understanding_check(text: str, history: list[dict], folded: str = "") -> bool:
     if not history:
         return False
 
@@ -185,7 +227,9 @@ def _should_run_understanding_check(text: str, history: list[dict]) -> bool:
         "alright",
         "got it",
     }
-    return any(marker in text for marker in light_ack_markers)
+    return any(marker in text for marker in light_ack_markers) or _has_spanish_marker(
+        folded, _ES_LIGHT_ACK
+    )
 
 
 def _looks_clause_dense_or_numbered(text: str) -> bool:

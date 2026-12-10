@@ -121,6 +121,36 @@ items open until an approved endpoint and actual measurements exist.
    current upstream ssl_root_cert. The adapter was verified against the installed
    2.19 wheel and real generated requests rather than assumed from main-branch docs.
 
+## Spanish support on the shipping stack (no Riva)
+
+Spanish is implemented with the existing stack so it does not depend on Riva:
+faster-whisper `small` (language auto-detect), Qwen2.5-3B via Ollama, and Piper
+`es-MX-ald-medium` (listed in `app/core/piper_voices.json`; the English fallback
+voice is preferred when the Spanish voice fails). Caller language is detected
+per turn and drives localized call-flow phrases, yes/no/end-call matching, STT
+confidence prompts, waiting audio, TwiML `language="es-MX"` and a Spanish
+language contract in the LLM prompt.
+
+The RAG corpus is English, so Spanish turns use a translation sandwich
+(`app/services/translation_sandwich.py`, adapted from the HealthCoacher design):
+the user turn is translated to English for retrieval and generation, then the
+reply is translated back for TTS using the same LLM backend. `TRANSLATION_SANDWICH_MODE`
+= `off` | `rag_only` (default; only when RAG will run) | `always`; related tunables
+are `translation_history_window` and `translation_timeout_s`. On input-translation
+failure the model answers directly in Spanish; on output-translation failure the
+English reply is returned. Transfer directives (`TRANSFER:`) are preserved
+untranslated. `generate_stream` is not bridged.
+
+T4 smoke (2026-12-01, g4dn.xlarge, qwen2.5:3b 100% GPU): Piper es-MX audio was
+detected as `es` by Whisper at 0.97-1.00 confidence; direct Spanish reply 0.6 s
+(warm); sandwich reply about 2.0-2.3 s versus 0.6 s for English; English path
+unchanged; the English retrieval query was correct. Known limits: Qwen2.5-3B
+leaves "naloxone" unlocalized in sandwiched replies even when asked for
+"naloxona"; Whisper `small` transcribed "naloxona" as "analoxona"; Spanish
+only covers the Terris call flow, while the greeting opener and
+`/calls/transfer-completed` `<Say>` in `app/api/routes/calls.py` remain
+English. Riva was not run, so this is not a Riva comparison.
+
 ## Resume gate
 
 1. Obtain owner approval for NVIDIA/container/model licensing and data handling.

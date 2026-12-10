@@ -295,6 +295,14 @@ class Settings(BaseSettings):
             raise ValueError("NIM_MODEL must not be blank")
         return value
 
+    # ── Translation sandwich (non-English callers vs the English RAG corpus) ──
+    # off: answer directly in the caller's language; rag_only: bridge through
+    # English only on turns that will use RAG; always: bridge every turn.
+    translation_sandwich_mode: Literal["off", "rag_only", "always"] = "rag_only"
+    # Recent chat messages translated to English per bridged turn.
+    translation_history_window: int = Field(default=4, ge=1, le=16)
+    translation_timeout_s: float = Field(default=20.0, gt=0, le=120)
+
     # ── RAG ─────────────────────────────────────────────────────────────────
     rag_enabled: bool = False
     rag_config_path: str = "app/core/rag_config.json"

@@ -114,6 +114,7 @@ class PiperVoiceModel:
     voice_id: str
     model_path: str
     sample_rate: int
+    language: str = ""
 
 
 _PIPER_VOICE_CATALOG_CACHE_KEY: tuple[str, float] | None = None
@@ -656,6 +657,7 @@ def _load_piper_voice_catalog() -> dict[str, PiperVoiceModel]:
             voice_id=voice_id,
             model_path=model_path,
             sample_rate=sample_rate,
+            language=str(entry.get("language", "")).strip().lower(),
         )
         catalog[_normalize_piper_catalog_key(voice_id)] = voice
 
@@ -671,7 +673,30 @@ def _load_piper_voice_catalog() -> dict[str, PiperVoiceModel]:
     return catalog
 
 
-def _resolve_piper_voice(requested_voice: str | None) -> PiperVoiceModel:
+def _piper_voice_for_language(language: str | None) -> PiperVoiceModel | None:
+    """First catalog voice tagged for *language*'s primary subtag whose model exists."""
+    if not language:
+        return None
+    primary = language.strip().lower().replace("_", "-").split("-", 1)[0]
+    if not primary or primary == "en":
+        return None
+    for voice in dict.fromkeys(_load_piper_voice_catalog().values()):
+        if voice.language != primary:
+            continue
+        if Path(voice.model_path).exists():
+            return voice
+        logger.warning(
+            "Piper voice '%s' for language '%s' has no model file at %s",
+            voice.voice_id,
+            language,
+            voice.model_path,
+        )
+    return None
+
+
+def _resolve_piper_voice(
+    requested_voice: str | None, language: str | None = None
+) -> PiperVoiceModel:
     requested = _normalize_voice_id(requested_voice)
     requested_key = _normalize_piper_catalog_key(requested)
 
@@ -684,6 +709,10 @@ def _resolve_piper_voice(requested_voice: str | None) -> PiperVoiceModel:
         if selected:
             return selected
 
+    language_voice = _piper_voice_for_language(language)
+    if language_voice is not None:
+        return language_voice
+
     default_voice = _normalize_voice_id(None)
     default_key = _normalize_piper_catalog_key(default_voice)
     selected_default = catalog.get(default_key)
@@ -692,8 +721,11 @@ def _resolve_piper_voice(requested_voice: str | None) -> PiperVoiceModel:
             logger.warning("Unsupported TTS voice '%s'; falling back to %s", requested, selected_default.voice_id)
         return selected_default
 
-    # Fall back to the first catalog entry if configured default voice is missing.
-    selected_default = next(iter(catalog.values()))
+    # Fall back to the first English catalog entry if the configured default is missing.
+    selected_default = next(
+        (voice for voice in catalog.values() if voice.language in {"", "en"}),
+        next(iter(catalog.values())),
+    )
     if requested_voice:
         logger.warning("Unsupported TTS voice '%s'; falling back to %s", requested, selected_default.voice_id)
     return selected_default
@@ -750,9 +782,13 @@ def _select_voice(voice: str | None, language: str | None, backend: str) -> Voic
             sample_rate=_F5_MLX_SAMPLE_RATE,
         )
 
-    selected_piper_voice = _resolve_piper_voice(voice)
+    selected_piper_voice = _resolve_piper_voice(voice, language)
 
-    if language and not language.lower().startswith("en"):
+    if (
+        language
+        and not language.lower().startswith("en")
+        and not selected_piper_voice.language
+    ):
         logger.warning("Unsupported TTS language '%s'; falling back to en-US voice", language)
 
     return VoiceSelection(

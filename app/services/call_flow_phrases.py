@@ -8,6 +8,7 @@ import random
 from pathlib import Path
 
 from app.core.config import settings
+from app.services import localization
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,14 @@ _DEFAULT_TERMINATORS = [
     "I'm glad we connected today. If anything changes, please call back and we can continue.",
     "Thank you for speaking with me. You're not alone, and this line is here whenever you need it.",
     "Thanks for the call. Wishing you safety and support - reach back out anytime.",
+]
+
+_DEFAULT_TERMINATORS_ES = [
+    "Gracias por llamar hoy. Me alegra que hayamos podido hablar, y puedes volver a llamar cuando quieras.",
+    "Gracias por comunicarte. Cuídate mucho, y llama de nuevo si necesitas más apoyo.",
+    "Me alegra que hayamos conectado hoy. Si algo cambia, vuelve a llamar y seguimos conversando.",
+    "Gracias por hablar conmigo. No estás solo o sola, y esta línea está aquí cuando la necesites.",
+    "Gracias por la llamada. Te deseo seguridad y apoyo; vuelve a llamar cuando quieras.",
 ]
 
 
@@ -55,6 +64,8 @@ def random_opener() -> str:
     return random.choice(openers)
 
 
-def random_terminator() -> str:
+def random_terminator(language: str | None = None) -> str:
+    if localization.is_spanish(language):
+        return random.choice(_DEFAULT_TERMINATORS_ES)
     _, terminators = _load_phrase_catalog()
     return random.choice(terminators)

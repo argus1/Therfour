@@ -48,7 +48,7 @@ from app.models.schemas import (
     CanonicalTurnStatus,
 )
 from app.services import call_flow_phrases
-from app.services import llm, stt, tts
+from app.services import llm, localization, stt, tts
 from app.services import turn_strategy
 from app.services import waiting_audio
 from app.services import transfer_services
@@ -178,6 +178,8 @@ class CallSession:
         self._awaiting_transfer_permission: bool = False
         self._awaiting_post_call_reopen_preference: bool = False
         self._pending_post_call_reopen: Optional[bool] = None
+        # Most recent caller language reported by STT (None until first transcript)
+        self._caller_language: Optional[str] = None
         # End-call terminator flow state
         self._awaiting_done_confirmation: bool = False
         self._in_end_call_presence_flow: bool = False
@@ -457,6 +459,9 @@ class CallSession:
             redaction.content(text),
         )
 
+        if stt_result.language:
+            self._caller_language = stt_result.language
+
         # ── 2.5. Handle active confirmation flows (transfer takes priority) ────
         if self._in_transfer_confirmation:
             await self._handle_transfer_confirmation_response(text, stt_result)
@@ -476,7 +481,7 @@ class CallSession:
             self._in_end_call_presence_flow = False
             self._cancel_end_call_presence_task()
 
-        if self._is_end_call_intent(text):
+        if self._is_end_call_intent(text, stt_result.language):
             await self._ask_are_we_done(stt_result.language)
             return
 
@@ -556,7 +561,9 @@ class CallSession:
                     transfer, spoken_reply, stt_result.language
                 )
                 return
-            transfer_message = spoken_reply or _default_transfer_announcement(transfer.target)
+            transfer_message = spoken_reply or _default_transfer_announcement(
+                transfer.target, stt_result.language
+            )
             transferred = await self._transfer_call(transfer, transfer_message)
             if transferred:
                 logger.info(
@@ -565,9 +572,8 @@ class CallSession:
                     redaction.destination(transfer.target),
                 )
                 return
-            spoken_reply = (
-                f"I could not complete the transfer to {transfer.target} right now. "
-                "If you are in immediate danger, call emergency services now."
+            spoken_reply = localization.phrase(
+                "transfer_failed_emergency", stt_result.language, target=transfer.target
             )
 
         # ── 5. TTS ────────────────────────────────────────────────────────────
@@ -762,13 +768,13 @@ class CallSession:
         if settings.transfer_confirmation_required:
             self._awaiting_transfer_permission = True
             self._awaiting_post_call_reopen_preference = False
-            question = _transfer_confirmation_prompt(transfer.target)
+            question = _transfer_confirmation_prompt(transfer.target, language)
         else:
             # Prompt-only path for post-call reopen preference.
             self._awaiting_transfer_permission = False
             self._awaiting_post_call_reopen_preference = True
             self._pending_post_call_reopen = None
-            question = _post_call_reopen_prompt(transfer.target)
+            question = _post_call_reopen_prompt(transfer.target, language)
 
         await self._speak_text(question, language)
 
@@ -784,24 +790,22 @@ class CallSession:
             self._clear_pending_transfer_confirmation()
             return
 
+        lang = response_result.language
+
         if self._awaiting_post_call_reopen_preference:
-            if self._is_affirmative_response(response_text):
+            if self._is_affirmative_response(response_text, lang):
                 self._pending_post_call_reopen = True
                 await self._execute_pending_transfer(response_result)
                 return
-            if self._is_negative_response(response_text):
+            if self._is_negative_response(response_text, lang):
                 self._pending_post_call_reopen = False
                 await self._execute_pending_transfer(response_result)
                 return
 
-            await self._speak_text(
-                "Please say yes if you want me to return after the emergency line ends, "
-                "or no if you do not.",
-                response_result.language,
-            )
+            await self._speak_text(localization.phrase("reopen_clarify", lang), lang)
             return
 
-        if self._is_affirmative_response(response_text):
+        if self._is_affirmative_response(response_text, lang):
             mode = _post_call_reopen_mode_for_transfer(transfer)
             needs_reopen_prompt = mode == "prompt"
             if needs_reopen_prompt:
@@ -809,30 +813,28 @@ class CallSession:
                 self._awaiting_post_call_reopen_preference = True
                 self._pending_post_call_reopen = None
                 await self._speak_text(
-                    _post_call_reopen_prompt(transfer.target),
-                    response_result.language,
+                    _post_call_reopen_prompt(transfer.target, lang),
+                    lang,
                 )
                 return
 
             await self._execute_pending_transfer(response_result)
             return
 
-        if self._is_negative_response(response_text):
+        if self._is_negative_response(response_text, lang):
             logger.info("Caller declined transfer; cancelling.")
             self._clear_pending_transfer_confirmation()
-            cancellation = (
-                "Okay, I won't transfer you. I'm still here - please let me know how I can help."
-            )
-            await self._speak_text(cancellation, response_result.language)
+            await self._speak_text(localization.phrase("transfer_declined", lang), lang)
             return
 
         # Unclear – re-ask active question
-        clarification = (
-            "I didn't quite catch that. Please say yes to connect or no to stay."
+        clarification = localization.phrase(
+            "transfer_clarify_connect"
             if self._awaiting_transfer_permission
-            else "Please say yes or no."
+            else "transfer_clarify_yes_no",
+            lang,
         )
-        await self._speak_text(clarification, response_result.language)
+        await self._speak_text(clarification, lang)
 
     async def _execute_pending_transfer(self, response_result: stt.TranscriptionResult) -> None:
         transfer = self._pending_transfer
@@ -840,7 +842,10 @@ class CallSession:
             self._clear_pending_transfer_confirmation()
             return
 
-        spoken = self._pending_transfer_spoken or _default_transfer_announcement(transfer.target)
+        lang = response_result.language
+        spoken = self._pending_transfer_spoken or _default_transfer_announcement(
+            transfer.target, lang
+        )
         post_call_reopen = bool(self._pending_post_call_reopen)
         self._clear_pending_transfer_confirmation()
 
@@ -850,11 +855,10 @@ class CallSession:
             enable_post_call_reopen=post_call_reopen,
         )
         if not transferred:
-            fallback = (
-                f"I was unable to complete the transfer to {transfer.target} right now. "
-                "Please call directly if you are in immediate danger."
+            fallback = localization.phrase(
+                "transfer_failed_direct", lang, target=transfer.target
             )
-            await self._speak_text(fallback, response_result.language)
+            await self._speak_text(fallback, lang)
 
     def _clear_pending_transfer_confirmation(self) -> None:
         self._in_transfer_confirmation = False
@@ -868,34 +872,32 @@ class CallSession:
 
     async def _ask_are_we_done(self, language: str | None) -> None:
         self._awaiting_done_confirmation = True
-        await self._speak_text("Are we done?", language)
+        await self._speak_text(localization.phrase("are_we_done", language), language)
 
     async def _handle_done_confirmation_response(
         self,
         response_text: str,
         response_result: stt.TranscriptionResult,
     ) -> None:
-        if self._is_affirmative_response(response_text):
+        lang = response_result.language
+        if self._is_affirmative_response(response_text, lang):
             self._awaiting_done_confirmation = False
-            await self._start_terminator_sequence(response_result.language)
+            await self._start_terminator_sequence(lang)
             return
 
-        if self._is_negative_response(response_text):
+        if self._is_negative_response(response_text, lang):
             self._awaiting_done_confirmation = False
-            await self._speak_text(
-                "Okay, we can keep going. What else can I help with?",
-                response_result.language,
-            )
+            await self._speak_text(localization.phrase("keep_going", lang), lang)
             return
 
-        await self._speak_text(
-            "Please say yes if you are ready to end, or no if you want to continue.",
-            response_result.language,
-        )
+        await self._speak_text(localization.phrase("ask_end_or_continue", lang), lang)
 
     async def _start_terminator_sequence(self, language: str | None) -> None:
         self._in_end_call_presence_flow = True
-        terminator = call_flow_phrases.random_terminator()
+        if localization.is_spanish(language):
+            terminator = call_flow_phrases.random_terminator(language)
+        else:
+            terminator = call_flow_phrases.random_terminator()
         await self._speak_text(terminator, language)
         self._cancel_end_call_presence_task()
         self._end_call_presence_task = asyncio.create_task(
@@ -916,7 +918,7 @@ class CallSession:
                 await asyncio.sleep(delay_s)
                 if not self._in_end_call_presence_flow:
                     return
-                await self._speak_text("Are you still there?", language)
+                await self._speak_text(localization.phrase("still_there", language), language)
 
             await asyncio.sleep(delay_s)
             if self._in_end_call_presence_flow:
@@ -991,7 +993,7 @@ class CallSession:
         """Handle user's response to confirmation prompt (yes/no)."""
         logger.info("Confirmation response: %s", redaction.content(response_text))
         
-        if self._is_affirmative_response(response_text):
+        if self._is_affirmative_response(response_text, response_result.language):
             # User confirmed - process the original transcript
             logger.info("User confirmed low-confidence transcript")
             self._in_confirmation_flow = False
@@ -1028,7 +1030,9 @@ class CallSession:
                 )
 
             if transfer is not None:
-                transfer_message = spoken_reply or _default_transfer_announcement(transfer.target)
+                transfer_message = spoken_reply or _default_transfer_announcement(
+                    transfer.target, response_result.language
+                )
                 transferred = await self._transfer_call(transfer, transfer_message)
                 if transferred:
                     logger.info(
@@ -1037,15 +1041,14 @@ class CallSession:
                         redaction.destination(transfer.target),
                     )
                     return
-                spoken_reply = (
-                    f"I could not complete the transfer to {transfer.target} right now. "
-                    "If you are in immediate danger, call emergency services now."
+                spoken_reply = localization.phrase(
+                    "transfer_failed_emergency", response_result.language, target=transfer.target
                 )
             
             # Synthesize and send reply
             await self._speak_text(spoken_reply, response_result.language)
         
-        elif self._is_negative_response(response_text):
+        elif self._is_negative_response(response_text, response_result.language):
             # User denied - check if we should retry or change topic
             self._confirmation_retry_count += 1
             logger.info("User denied confirmation (retry %d/%d)", 
@@ -1058,13 +1061,17 @@ class CallSession:
                 self._confirmation_retry_count = 0
                 self._pending_low_confidence_text = ""
                 
-                prompt = LowConfidenceHandler.get_retry_prompt(self._confirmation_retry_count)
+                prompt = LowConfidenceHandler.get_retry_prompt(
+                    self._confirmation_retry_count, response_result.language
+                )
                 logger.info("Max retries exceeded. Topic change prompt: %s", prompt)
                 
                 await self._speak_text(prompt, response_result.language)
             else:
                 # Allow retry
-                prompt = LowConfidenceHandler.get_retry_prompt(self._confirmation_retry_count)
+                prompt = LowConfidenceHandler.get_retry_prompt(
+                    self._confirmation_retry_count, response_result.language
+                )
                 logger.info("Requesting retry: %s", prompt)
                 
                 await self._speak_text(prompt, response_result.language)
@@ -1072,26 +1079,32 @@ class CallSession:
             # Unclear response - ask again
             logger.info("Unclear response during confirmation: %s", redaction.content(response_text))
             await self._speak_text(
-                "I didn't catch that. Please say yes or no.",
+                localization.phrase("ask_yes_no", response_result.language),
                 response_result.language,
             )
 
     @staticmethod
-    def _is_affirmative_response(text: str) -> bool:
+    def _is_affirmative_response(text: str, language: str | None = None) -> bool:
         """Check if response is affirmative (yes, yeah, yep, etc.)."""
+        if localization.is_spanish(language):
+            return localization.is_affirmative_spanish(text)
         text_lower = text.lower().strip()
         affirmative_words = {"yes", "yeah", "yep", "sure", "correct", "right", "uh-huh"}
         return any(word in text_lower for word in affirmative_words)
 
     @staticmethod
-    def _is_negative_response(text: str) -> bool:
+    def _is_negative_response(text: str, language: str | None = None) -> bool:
         """Check if response is negative (no, nope, etc.)."""
+        if localization.is_spanish(language):
+            return localization.is_negative_spanish(text)
         text_lower = text.lower().strip()
         negative_words = {"no", "nope", "nah", "incorrect", "wrong", "uh-uh"}
         return any(word in text_lower for word in negative_words)
 
     @staticmethod
-    def _is_end_call_intent(text: str) -> bool:
+    def _is_end_call_intent(text: str, language: str | None = None) -> bool:
+        if localization.is_spanish(language):
+            return localization.is_end_call_intent_spanish(text)
         text_lower = text.lower().strip()
         # Strong explicit closure phrases are sufficient on their own.
         strong_intents = {
@@ -1191,11 +1204,16 @@ class CallSession:
         strategy: turn_strategy.TurnStrategy,
         rag_allowed: bool,
     ) -> str:
+        # Only pass a language hint when it changes behaviour (non-English).
+        llm_kwargs: dict = (
+            {"language": localization.SPANISH} if localization.is_spanish(language) else {}
+        )
         if not rag_allowed or not settings.rag_enabled or not settings.rag_waiting_audio_enabled:
             return await llm.generate(
                 self._conversation,
                 strategy=strategy.value,
                 rag_allowed=rag_allowed,
+                **llm_kwargs,
             )
 
         waiting_task = asyncio.create_task(self._play_waiting_audio(language))
@@ -1204,6 +1222,7 @@ class CallSession:
                 self._conversation,
                 strategy=strategy.value,
                 rag_allowed=rag_allowed,
+                **llm_kwargs,
             )
         finally:
             if not waiting_task.done():
@@ -1323,6 +1342,7 @@ class CallSession:
                 announcement,
                 metadata=transfer.metadata,
                 action_url=action_url,
+                language=getattr(self, "_caller_language", None),
             )
         except ValueError as exc:
             logger.warning("Rejected transfer directive: %s", exc)
@@ -1433,45 +1453,22 @@ def _parse_transfer_metadata(raw: str) -> dict[str, str]:
     return parsed
 
 
-def _default_transfer_announcement(target: str) -> str:
-    if target == "911":
-        return "I am connecting you to 911 now."
-    if target == "988":
-        return "I am connecting you to 988 now."
-    return "I am connecting you now."
+def _target_key(target: str) -> str:
+    return target if target in {"911", "988"} else "generic"
 
 
-def _transfer_confirmation_prompt(target: str) -> str:
+def _default_transfer_announcement(target: str, language: str | None = None) -> str:
+    return localization.phrase(f"transfer_announce_{_target_key(target)}", language)
+
+
+def _transfer_confirmation_prompt(target: str, language: str | None = None) -> str:
     """Return the verbal confirmation question Terris asks before a transfer."""
-    if target == "911":
-        return (
-            "I'd like to connect you to 911 emergency services right now. "
-            "Do I have your permission to do that?"
-        )
-    if target == "988":
-        return (
-            "I'd like to connect you to the 988 Suicide and Crisis Lifeline right now. "
-            "Do I have your permission to do that?"
-        )
-    return "I'd like to transfer your call now. Do I have your permission to do that?"
+    return localization.phrase(f"transfer_confirm_{_target_key(target)}", language)
 
 
-def _post_call_reopen_prompt(target: str) -> str:
+def _post_call_reopen_prompt(target: str, language: str | None = None) -> str:
     """Ask caller whether Terris should re-open after operator disconnects."""
-    if target == "911":
-        return (
-            "If the 911 operator ends the call first, should I come back on the line "
-            "to check on you? Please say yes or no."
-        )
-    if target == "988":
-        return (
-            "If the 988 counselor ends the call first, should I come back on the line "
-            "to check on you? Please say yes or no."
-        )
-    return (
-        "If the transferred line ends first, should I come back on the line "
-        "to check on you? Please say yes or no."
-    )
+    return localization.phrase(f"reopen_prompt_{_target_key(target)}", language)
 
 
 def build_transfer_twiml(
@@ -1481,6 +1478,7 @@ def build_transfer_twiml(
     *,
     metadata: Optional[dict[str, str]] = None,
     action_url: Optional[str] = None,
+    language: Optional[str] = None,
 ) -> str:
     telephony_security.validate_destination(target_kind, target)
     normalized = _normalize_transfer_target(target_kind, target)
@@ -1497,7 +1495,9 @@ def build_transfer_twiml(
         if not settings.telephony_sandbox_enabled:
             logger.info("Compatibility mode: PSTN transfer metadata ignored (%s)", redaction.keys_only(metadata))
 
-    safe_announcement = escape(announcement.strip() or _default_transfer_announcement(target))
+    safe_announcement = escape(
+        announcement.strip() or _default_transfer_announcement(target, language)
+    )
     destination = escape(sip_target if target_kind == "sip" else normalized)
     action_attr = f' action="{escape(action_url)}"' if action_url else ""
     dial_verb = (
@@ -1505,10 +1505,11 @@ def build_transfer_twiml(
         if target_kind == "sip"
         else f"<Dial{action_attr}>{destination}</Dial>"
     )
+    say_attr = ' language="es-MX"' if localization.is_spanish(language) else ""
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         "<Response>"
-        f"<Say>{safe_announcement}</Say>"
+        f"<Say{say_attr}>{safe_announcement}</Say>"
         f"{dial_verb}"
         "</Response>"
     )

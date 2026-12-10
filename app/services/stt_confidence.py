@@ -12,6 +12,7 @@ import httpx
 from app.core import redaction
 from app.core.config import settings
 from app.models.schemas import TranscriptionResult
+from app.services import localization
 from app.services.llm_backends import get_backend, llm_timeout_seconds
 
 logger = logging.getLogger(__name__)
@@ -22,7 +23,8 @@ PARAPHRASE_SYSTEM_PROMPT = (
     "in a natural, conversational way that a user might recognize and confirm. "
     "Keep the paraphrase 2-3 sentences maximum. "
     "Preserve the core meaning and intent. "
-    "Do not add information not in the original transcript."
+    "Do not add information not in the original transcript. "
+    "Write the paraphrase in the same language as the transcript."
 )
 
 
@@ -62,9 +64,8 @@ class LowConfidenceHandler:
         else:
             confirmation_text = result.text
         
-        prompt = (
-            f"I'm not sure if I heard you correctly. I think you said, {confirmation_text}. "
-            "Am I correct? Tell me yes or no."
+        prompt = localization.phrase(
+            "stt_confirm", result.language, text=confirmation_text
         )
         
         return ConfirmationPrompt(
@@ -75,15 +76,11 @@ class LowConfidenceHandler:
         )
 
     @staticmethod
-    def get_retry_prompt(retry_count: int) -> str:
+    def get_retry_prompt(retry_count: int, language: Optional[str] = None) -> str:
         """Get the appropriate prompt for a retry."""
         if retry_count < settings.stt_max_retries:
-            return "I see. I'm sorry, can you please say it again slowly and clearly?"
-        else:
-            return (
-                "I'm having a lot of difficulty understanding what you're trying to say. "
-                "I hope you don't mind if we talk about something else. Tell me what else is on your mind."
-            )
+            return localization.phrase("stt_retry", language)
+        return localization.phrase("stt_change_topic", language)
 
     @staticmethod
     def should_change_topic(retry_count: int) -> bool:

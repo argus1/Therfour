@@ -13,10 +13,20 @@ from app.core.config import settings
 from app.services.gpu_telemetry import track
 from app.services.llm_backends import get_backend, llm_timeout_seconds
 from app.services import rag
+from app.services import localization
+from app.services import translation_sandwich
 from app.services import transfer_services
 from app.services.turn_strategy import TurnStrategy
 
 logger = logging.getLogger(__name__)
+
+_NO_RAG_STRATEGIES = frozenset(
+    {
+        TurnStrategy.RAPPORT_BUILDING.value,
+        TurnStrategy.INFO_GATHERING_NO_RAG.value,
+        TurnStrategy.UNDERSTANDING_CHECK_NO_RAG.value,
+    }
+)
 
 HARM_REDUCTION_SYSTEM_PROMPT = (
     "You are a compassionate harm reduction specialist working on a telephone "
@@ -112,6 +122,16 @@ DETERMINISTIC_TURN_POLICY = (
     "4) Respond with concise phone-friendly language (2-3 sentences)."
 )
 
+SPANISH_LANGUAGE_CONTRACT = (
+    "\n\nCaller language: Spanish\n"
+    "- The caller is speaking Spanish. Write every spoken sentence in natural, "
+    "neutral Latin American Spanish, using informal address (tú).\n"
+    "- Keep the same short phone-friendly length and the same safety rules.\n"
+    "- Directive lines (TRANSFER:..., TRANSFER-META:...) must stay exactly in their "
+    "English machine format; only the spoken sentence is Spanish.\n"
+    "- Do not switch to English or add translations unless the caller does."
+)
+
 RAPPORT_LISTENING_CONTRACT = (
     "\n\nTurn strategy: rapport_building\n"
     "- Active listening takes priority over factual breadth.\n"
@@ -168,9 +188,41 @@ async def generate(
     messages: list[dict],
     strategy: Optional[str] = None,
     rag_allowed: Optional[bool] = None,
+    language: Optional[str] = None,
 ) -> str:
     """Send *messages* to the configured provider and return the assistant reply."""
-    turn = await _construct_turn(messages, strategy=strategy, rag_allowed=rag_allowed)
+    if localization.is_spanish(language) and translation_sandwich.sandwich_applies(
+        language, rag_will_run=_rag_will_run(strategy, rag_allowed)
+    ):
+        try:
+            english_messages = await translation_sandwich.to_english(messages, language)
+        except translation_sandwich.TranslationError:
+            logger.warning("Translation sandwich input failed; answering directly in Spanish")
+        else:
+            english_reply = await _generate_once(english_messages, strategy, rag_allowed, None)
+            try:
+                return await translation_sandwich.from_english(english_reply, language)
+            except translation_sandwich.TranslationError:
+                logger.warning("Translation sandwich output failed; returning English reply")
+                return english_reply
+    return await _generate_once(messages, strategy, rag_allowed, language)
+
+
+def _rag_will_run(strategy: Optional[str], rag_allowed: Optional[bool]) -> bool:
+    if not settings.rag_enabled or rag_allowed is False:
+        return False
+    return strategy not in _NO_RAG_STRATEGIES
+
+
+async def _generate_once(
+    messages: list[dict],
+    strategy: Optional[str],
+    rag_allowed: Optional[bool],
+    language: Optional[str],
+) -> str:
+    turn = await _construct_turn(
+        messages, strategy=strategy, rag_allowed=rag_allowed, language=language
+    )
     backend = get_backend(settings.llm_provider)
     payload = backend.payload(turn.messages, stream=False)
 
@@ -189,9 +241,12 @@ async def generate_stream(
     messages: list[dict],
     strategy: Optional[str] = None,
     rag_allowed: Optional[bool] = None,
+    language: Optional[str] = None,
 ) -> AsyncIterator[str]:
     """Stream response tokens from the configured provider one chunk at a time."""
-    turn = await _construct_turn(messages, strategy=strategy, rag_allowed=rag_allowed)
+    turn = await _construct_turn(
+        messages, strategy=strategy, rag_allowed=rag_allowed, language=language
+    )
     backend = get_backend(settings.llm_provider)
     payload = backend.payload(turn.messages, stream=True)
     streamed_tokens: list[str] = []
@@ -231,6 +286,7 @@ async def _construct_turn(
     messages: list[dict],
     strategy: Optional[str] = None,
     rag_allowed: Optional[bool] = None,
+    language: Optional[str] = None,
 ) -> TurnConstruction:
     history = _normalize_history(messages)
     latest_query = _latest_user_message(history)
@@ -240,6 +296,8 @@ async def _construct_turn(
         {"role": "system", "content": SAFETY_GUARDRAILS},
         {"role": "system", "content": DETERMINISTIC_TURN_POLICY},
     ]
+    if localization.is_spanish(language):
+        system_messages.append({"role": "system", "content": SPANISH_LANGUAGE_CONTRACT})
 
     if strategy == TurnStrategy.RAPPORT_BUILDING.value:
         system_messages.append({"role": "system", "content": RAPPORT_LISTENING_CONTRACT})
@@ -259,11 +317,7 @@ async def _construct_turn(
     should_use_rag = bool(settings.rag_enabled)
     if rag_allowed is False:
         should_use_rag = False
-    if strategy in {
-        TurnStrategy.RAPPORT_BUILDING.value,
-        TurnStrategy.INFO_GATHERING_NO_RAG.value,
-        TurnStrategy.UNDERSTANDING_CHECK_NO_RAG.value,
-    }:
+    if strategy in _NO_RAG_STRATEGIES:
         should_use_rag = False
 
     if should_use_rag:
