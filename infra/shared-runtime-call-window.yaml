@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Daily call-accepting window for the one shared runtime host: EventBridge
+  Scheduler starts the host at 17:00 and again at 19:03 America/Los_Angeles
+  (the per-session watchdog in shared-runtime-controls.yaml stops each start
+  after SessionLimitSeconds, at most 7200), warms the Ollama model after each
+  boot and stops the host at 21:00. Schedules end on EndDate so the window
+  cannot run unattended indefinitely.
+Parameters:
+  ApprovedRegion:
+    Type: String
+    AllowedValues: [us-east-2]
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+    Description: The one shared runtime host.
+  EndDate:
+    Type: String
+    AllowedPattern: '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z'
+    Description: UTC timestamp after which no further window starts (for example 2026-12-14T08:00:00.000Z).
+  OllamaModel:
+    Type: String
+    Default: qwen2.5:3b
+    AllowedPattern: '[A-Za-z0-9._:-]+'
+Rules:
+  ApprovedRegionOnly:
+    Assertions:
+      - Assert: {Fn::Equals: [{Ref: 'AWS::Region'}, {Ref: ApprovedRegion}]}
+        AssertDescription: Deploy only in the explicitly approved Ohio region.
+Resources:
+  WindowSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Scheduler may start/stop the one shared runtime host and run a model warm-up on it.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+      Policies:
+        - PolicyName: StartStopWarmSharedRuntimeHost
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [ec2:StartInstances, ec2:StopInstances]
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript
+  WindowScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: therfour-call-window
+  Start1700:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: therfour-window-start-1700
+      GroupName: {Ref: WindowScheduleGroup}
+      ScheduleExpression: cron(0 17 * * ? *)
+      ScheduleExpressionTimezone: America/Los_Angeles
+      EndDate: {Ref: EndDate}
+      State: ENABLED
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ec2:startInstances
+        RoleArn: {Fn::GetAtt: [WindowSchedulerRole, Arn]}
+        Input: {Fn::Sub: '{"InstanceIds":["${InstanceId}"]}'}
+  Warm1705:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: therfour-window-warm-1705
+      GroupName: {Ref: WindowScheduleGroup}
+      ScheduleExpression: cron(5 17 * * ? *)
+      ScheduleExpressionTimezone: America/Los_Angeles
+      EndDate: {Ref: EndDate}
+      State: ENABLED
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ssm:sendCommand
+        RoleArn: {Fn::GetAtt: [WindowSchedulerRole, Arn]}
+        Input:
+          Fn::Sub: >-
+            {"InstanceIds":["${InstanceId}"],"DocumentName":"AWS-RunShellScript","TimeoutSeconds":180,"Parameters":{"commands":["IP=$(docker inspect therfour-ollama-1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'); curl -s -m 150 http://$IP:11434/api/generate -d '{\"model\":\"${OllamaModel}\",\"keep_alive\":\"3h\"}'"]}}
+  Start1903:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: therfour-window-start-1903
+      GroupName: {Ref: WindowScheduleGroup}
+      ScheduleExpression: cron(3 19 * * ? *)
+      ScheduleExpressionTimezone: America/Los_Angeles
+      EndDate: {Ref: EndDate}
+      State: ENABLED
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ec2:startInstances
+        RoleArn: {Fn::GetAtt: [WindowSchedulerRole, Arn]}
+        Input: {Fn::Sub: '{"InstanceIds":["${InstanceId}"]}'}
+  Warm1908:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: therfour-window-warm-1908
+      GroupName: {Ref: WindowScheduleGroup}
+      ScheduleExpression: cron(8 19 * * ? *)
+      ScheduleExpressionTimezone: America/Los_Angeles
+      EndDate: {Ref: EndDate}
+      State: ENABLED
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ssm:sendCommand
+        RoleArn: {Fn::GetAtt: [WindowSchedulerRole, Arn]}
+        Input:
+          Fn::Sub: >-
+            {"InstanceIds":["${InstanceId}"],"DocumentName":"AWS-RunShellScript","TimeoutSeconds":180,"Parameters":{"commands":["IP=$(docker inspect therfour-ollama-1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'); curl -s -m 150 http://$IP:11434/api/generate -d '{\"model\":\"${OllamaModel}\",\"keep_alive\":\"3h\"}'"]}}
+  Stop2100:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: therfour-window-stop-2100
+      GroupName: {Ref: WindowScheduleGroup}
+      ScheduleExpression: cron(0 21 * * ? *)
+      ScheduleExpressionTimezone: America/Los_Angeles
+      EndDate: {Ref: EndDate}
+      State: ENABLED
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ec2:stopInstances
+        RoleArn: {Fn::GetAtt: [WindowSchedulerRole, Arn]}
+        Input: {Fn::Sub: '{"InstanceIds":["${InstanceId}"]}'}
+Outputs:
+  ScheduleGroupName:
+    Value: {Ref: WindowScheduleGroup}
