@@ -113,7 +113,11 @@ async def authenticated_form(request) -> FormData:
             deny()
     if form.get("AccountSid") != settings.twilio_account_sid:
         deny()
-    if form.get("From") not in _numbers(settings.telephony_approved_callers):
+    caller = str(form.get("From", ""))
+    if settings.telephony_allow_any_caller:
+        if not _E164.fullmatch(caller):
+            deny()
+    elif caller not in _numbers(settings.telephony_approved_callers):
         deny()
     if not _CALL_SID.fullmatch(str(form.get("CallSid", ""))):
         deny()

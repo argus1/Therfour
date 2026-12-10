@@ -183,6 +183,17 @@ def test_signed_but_unapproved_identity_rejected(sandbox, change):
     assert not sessions
 
 
+def test_allow_any_caller_is_opt_in_and_still_requires_e164(sandbox, monkeypatch):
+    client, _ = sandbox
+    assert not Settings(_env_file=None).telephony_allow_any_caller
+    monkeypatch.setattr(settings, "telephony_allow_any_caller", True)
+    assert post(client, params=form(From="+12025550999")).status_code == 200
+    security.admission.grants.clear()
+    for bad in ("anonymous", "", "+0123"):
+        assert post(client, params=form(From=bad)).status_code == 403
+    assert post(client, params=form(AccountSid="AC" + "d" * 32)).status_code == 403
+
+
 @pytest.mark.parametrize("changed", ["/calls/inbound?x=2", "/calls/inbound?x=%31", "/calls/%69nbound?x=1"])
 def test_query_and_raw_path_tampering_rejected(sandbox, changed):
     client, _ = sandbox

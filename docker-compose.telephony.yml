@@ -18,10 +18,17 @@ services:
       # Host-local transfer catalog (kept out of the repo; see
       # config/transfer_services.telephony.example.json). Unused while disabled.
       - ${TRANSFER_SERVICES_FILE:-/dev/null}:/run/transfer_services.json:ro
+      # Opt-in demo-backup recording (app/services/call_recorder.py). Set
+      # CALL_RECORDING_HOST_DIR in the host dotenv to enable; unset, nothing is recorded.
+      - ${CALL_RECORDING_HOST_DIR:-/var/empty}:/recordings
     environment:
       DEBUG: "false"
+      CALL_RECORDING_DIR: "${CALL_RECORDING_HOST_DIR:+/recordings}"
+      CALL_RECORDING_MAX_CALLS: "${CALL_RECORDING_MAX_CALLS:-1}"
       # Admission control: signature, account, approved caller, rate/call-cap limits.
       TELEPHONY_SANDBOX_ENABLED: "true"
+      # Demo only: let any (signed, well-formed) caller in. Default keeps the approved list.
+      TELEPHONY_ALLOW_ANY_CALLER: "${TELEPHONY_ALLOW_ANY_CALLER:-false}"
       # One call unless raised after a load test; keep OLLAMA_NUM_PARALLEL >= this.
       TELEPHONY_MAX_CONCURRENT_CALLS: "${TELEPHONY_MAX_CONCURRENT_CALLS:-1}"
       ASTERISK_ENABLED: "false"

@@ -20,6 +20,11 @@ credentialed test configuration with one application worker/replica:
   supplied privately; blank credentials reject requests.
 - `TELEPHONY_APPROVED_CALLERS`: comma-separated exact E.164 controlled callers.
   Empty/malformed entries grant no access.
+- `TELEPHONY_ALLOW_ANY_CALLER` (default `false`): demo-only. When `true` the
+  approved-caller list is not consulted; any signed request whose `From` is a
+  well-formed E.164 number is admitted (`anonymous`/blocked IDs are not). Signature,
+  AccountSid, rate limit, call cap/timeout and the transfer allowlists still apply.
+  Turn it off again after the event; calls cost Twilio and GPU time.
 - `TELEPHONY_OUTBOUND_ALLOWLIST`: exact E.164 controlled test destinations.
   Empty denies all transfers. This is an **intersection** with the existing
   custom-target/catalog policy, not a way to enable otherwise-disabled transfers.

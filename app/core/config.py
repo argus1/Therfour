@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     # Exact external HTTPS origin (including explicit port, if any), never Host/X-Forwarded-*.
     telephony_public_origin: str = ""
     telephony_approved_callers: str = ""
+    # Demo-only: accept any well-formed E.164 caller (still signed, rate-limited, call-capped).
+    telephony_allow_any_caller: bool = False
     telephony_outbound_allowlist: str = ""
     telephony_call_timeout_s: float = Field(default=300, ge=1, le=300)
     telephony_start_timeout_s: float = Field(default=10, ge=1, le=30)
@@ -342,6 +344,11 @@ class Settings(BaseSettings):
     # Logs caller speech/replies/destinations verbatim. Keep false except for
     # local debugging with synthetic data; retained logs must stay content-free.
     log_call_content: bool = False
+    # Opt-in demo-backup recording (app/services/call_recorder.py). Empty disables it.
+    # Recording stops once this many call-*.wav files exist in the directory.
+    call_recording_dir: str = ""
+    call_recording_max_calls: int = Field(default=1, ge=1, le=20)
+    call_recording_max_seconds: int = Field(default=300, ge=10, le=600)
 
 
     # ── Audio pipeline ───────────────────────────────────────────────────────

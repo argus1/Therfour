@@ -47,7 +47,7 @@ from app.models.schemas import (
     CanonicalTurnState,
     CanonicalTurnStatus,
 )
-from app.services import call_flow_phrases
+from app.services import call_flow_phrases, call_recorder
 from app.services import llm, localization, stt, tts
 from app.services import turn_strategy
 from app.services import waiting_audio
@@ -167,6 +167,7 @@ class CallSession:
         self._active_turn_task: Optional[asyncio.Task] = None
         self._background_tasks: set[asyncio.Task] = set()
         self._closed = False
+        self._recorder = call_recorder.maybe_start()
         # Low-confidence confirmation state
         self._in_confirmation_flow: bool = False
         self._confirmation_retry_count: int = 0
@@ -218,6 +219,23 @@ class CallSession:
     @track("call")
     async def handle(self) -> None:
         """Consume Twilio WebSocket messages for the duration of the call."""
+        try:
+            await self._consume_messages()
+        finally:
+            self._save_recording()
+
+    def _save_recording(self) -> None:
+        if self._recorder is not None:
+            try:
+                self._recorder.save()
+            except Exception:
+                logger.error("Call recording could not be saved")
+
+    def _caption(self, role: str, text: str) -> None:
+        if self._recorder is not None:
+            self._recorder.caption(role, text)
+
+    async def _consume_messages(self) -> None:
         async for raw in self._ws.iter_text():
             try:
                 msg = json.loads(raw)
@@ -255,6 +273,8 @@ class CallSession:
 
     async def _on_audio_chunk(self, chunk: bytes) -> None:
         """Provider-independent ulaw/8 kHz input to the existing turn pipeline."""
+        if self._recorder is not None:
+            self._recorder.add_inbound(chunk)
         if self._speech_detector is None:
             if settings.turn_interrupt_enabled and self._processing:
                 pcm8k = mulaw_to_pcm16(chunk)
@@ -299,6 +319,8 @@ class CallSession:
     def _enqueue_turn(self, audio: np.ndarray) -> None:
         if self._closed:
             return
+        if self._recorder is not None:
+            self._recorder.note_user_turn(len(audio) / settings.audio_sample_rate_whisper)
         if self._processing:
             self._pending_turns.append(audio)
             return
@@ -316,6 +338,7 @@ class CallSession:
     async def aclose(self) -> None:
         """Discard queued audio and join turn tasks when a media adapter closes."""
         self._closed = True
+        self._save_recording()
         self._cancel_silence_timer()
         self._pending_turns.clear()
         self._audio_buffer.clear()
@@ -535,6 +558,8 @@ class CallSession:
             )
 
         self._conversation.append({"role": "user", "content": text})
+
+        self._caption("user", text)
         raw_reply = await self._generate_with_optional_waiting_audio(
             stt_result.language,
             strategy=strategy,
@@ -544,6 +569,7 @@ class CallSession:
         reply = _sanitize_model_reply(raw_reply)
         transfer, spoken_reply = parse_transfer_directive(reply)
         self._conversation.append({"role": "assistant", "content": spoken_reply})
+        self._caption("agent", spoken_reply)
         logger.info("LLM reply: %s", redaction.content(spoken_reply))
         if clause_tts_hints.phrases:
             logger.info(
@@ -1001,6 +1027,7 @@ class CallSession:
             
             # Add the original (confirmed) text to conversation and process with RAG
             self._conversation.append({"role": "user", "content": self._pending_low_confidence_text})
+            self._caption("user", self._pending_low_confidence_text)
             strategy_decision = self._select_turn_strategy(self._pending_low_confidence_text)
             strategy = strategy_decision.strategy
             rag_allowed = self._rag_allowed_for_strategy(strategy)
@@ -1021,6 +1048,7 @@ class CallSession:
             reply = _sanitize_model_reply(raw_reply)
             transfer, spoken_reply = parse_transfer_directive(reply)
             self._conversation.append({"role": "assistant", "content": spoken_reply})
+            self._caption("agent", spoken_reply)
             logger.info("LLM reply (after confirmation): %s", redaction.content(spoken_reply))
             if clause_tts_hints.phrases:
                 logger.info(
@@ -1166,6 +1194,8 @@ class CallSession:
         await self._clear_outbound_audio()
 
     async def _clear_outbound_audio(self) -> None:
+        if self._recorder is not None:
+            self._recorder.clear_outbound()
         if not self._stream_sid:
             return
         await self._ws.send_text(
@@ -1277,6 +1307,8 @@ class CallSession:
         """Downsample, encode to μ-law, and stream audio chunks to Twilio."""
         pcm8k = downsample(samples, PIPER_SAMPLE_RATE, settings.audio_sample_rate_twilio)
         mulaw_bytes = pcm16_to_mulaw(pcm8k)
+        if self._recorder is not None:
+            self._recorder.add_outbound(mulaw_bytes)
 
         for i in range(0, len(mulaw_bytes), self._OUTBOUND_CHUNK):
             chunk = mulaw_bytes[i : i + self._OUTBOUND_CHUNK]
