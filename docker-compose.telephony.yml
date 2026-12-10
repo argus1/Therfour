@@ -20,8 +20,10 @@ services:
       - ${TRANSFER_SERVICES_FILE:-/dev/null}:/run/transfer_services.json:ro
     environment:
       DEBUG: "false"
-      # Admission control: signature, account, approved caller, rate/one-call limits.
+      # Admission control: signature, account, approved caller, rate/call-cap limits.
       TELEPHONY_SANDBOX_ENABLED: "true"
+      # One call unless raised after a load test; keep OLLAMA_NUM_PARALLEL >= this.
+      TELEPHONY_MAX_CONCURRENT_CALLS: "${TELEPHONY_MAX_CONCURRENT_CALLS:-1}"
       ASTERISK_ENABLED: "false"
       ASTERISK_ARI_PASSWORD: ""
       ASTERISK_MEDIA_PASSWORD: ""
@@ -52,9 +54,9 @@ services:
   ollama:
     ports: !reset []
     environment:
-      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_NUM_PARALLEL: "${OLLAMA_NUM_PARALLEL:-1}"
       OLLAMA_MAX_LOADED_MODELS: "1"
-      OLLAMA_MAX_QUEUE: "1"
+      OLLAMA_MAX_QUEUE: "${OLLAMA_MAX_QUEUE:-1}"
     mem_limit: 6g
     memswap_limit: 6g
     cpus: 2.0

@@ -130,7 +130,7 @@ async def transfer_completed(request: Request) -> Response:
 
     Only reached when post-call reopen mode is ``auto`` or caller-approved via
     ``prompt`` mode. Returns TwiML
-    that re-opens a Media Stream so Terris can check in with the caller and let
+    that re-opens a Media Stream so Therese can check in with the caller and let
     them confirm it is safe to disconnect.
 
     Note: full three-party monitoring *during* the 911/988 call is not possible

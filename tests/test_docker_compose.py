@@ -175,3 +175,18 @@ def test_sandbox_bounds_resources_logs_and_ollama_queue(compose_config) -> None:
     assert ollama["OLLAMA_NUM_PARALLEL"] == "1"
     assert ollama["OLLAMA_MAX_LOADED_MODELS"] == "1"
     assert ollama["OLLAMA_MAX_QUEUE"] == "1"
+
+
+def test_telephony_profile_defaults_to_one_call_and_allows_explicit_raise(compose_config) -> None:
+    base = compose_config(gpu=True, telephony=True, TELEPHONY_BIND_ADDRESS="10.0.0.5")["services"]
+    assert base["app"]["environment"]["TELEPHONY_MAX_CONCURRENT_CALLS"] == "1"
+    assert base["ollama"]["environment"]["OLLAMA_NUM_PARALLEL"] == "1"
+    assert base["ollama"]["environment"]["OLLAMA_MAX_QUEUE"] == "1"
+    raised = compose_config(
+        gpu=True, telephony=True, TELEPHONY_BIND_ADDRESS="10.0.0.5",
+        TELEPHONY_MAX_CONCURRENT_CALLS="3", OLLAMA_NUM_PARALLEL="3", OLLAMA_MAX_QUEUE="6",
+    )["services"]
+    assert raised["app"]["environment"]["TELEPHONY_MAX_CONCURRENT_CALLS"] == "3"
+    assert raised["ollama"]["environment"]["OLLAMA_NUM_PARALLEL"] == "3"
+    assert raised["ollama"]["environment"]["OLLAMA_MAX_QUEUE"] == "6"
+    # The private synthetic profile stays hard-pinned regardless of operator overrides.

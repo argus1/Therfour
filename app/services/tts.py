@@ -32,7 +32,7 @@ from app.models.schemas import EmptyOutputError, UnsupportedError
 
 logger = logging.getLogger(__name__)
 
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="tts")
+_executor = ThreadPoolExecutor(max_workers=settings.tts_executor_workers, thread_name_prefix="tts")
 
 # Canonical output sample rate for the downstream telephony audio pipeline.
 PIPER_SAMPLE_RATE = 22050
@@ -842,24 +842,31 @@ def _build_piper_cmd(selection: VoiceSelection, options: dict[str, float | int])
     return cmd
 
 
-def _build_piper_cmd_for_request(
-    selection: VoiceSelection,
+def _request_voice_options(
     options: dict[str, float | int],
     requested_options: dict[str, Any] | None,
-) -> list[str]:
-    """Build the Piper command, leaving noise flags to the voice's own defaults.
+) -> dict[str, float | int]:
+    """Drop noise values the caller did not set so the voice's own defaults apply.
 
     Each voice ships its tuned inference defaults in its model JSON (Amy:
     0.5/0.333, Lessac and LibriTTS-R: 0.667/0.8). Piper applies them when the
     flags are omitted, so only forward noise values the caller set explicitly.
     """
     explicit = {_OPTION_ALIASES.get(key) for key in (requested_options or {})}
-    voice_options = {
+    return {
         key: value
         for key, value in options.items()
         if key not in ("noise_scale", "noise_w") or key in explicit
     }
-    return _build_piper_cmd(selection, voice_options)
+
+
+def _build_piper_cmd_for_request(
+    selection: VoiceSelection,
+    options: dict[str, float | int],
+    requested_options: dict[str, Any] | None,
+) -> list[str]:
+    """Build the Piper command, leaving noise flags to the voice's own defaults."""
+    return _build_piper_cmd(selection, _request_voice_options(options, requested_options))
 
 
 def _decode_wav_or_pcm16(raw_audio: bytes, sample_rate_hint: int) -> tuple[np.ndarray, int]:
@@ -905,6 +912,25 @@ def _synthesize_piper(
 
     selection = _select_voice(voice=voice, language=language, backend="piper")
     resolved_options = _normalize_options(options)
+    if settings.piper_inprocess_enabled:
+        from app.services import piper_inprocess
+
+        try:
+            samples = piper_inprocess.synthesize(
+                text,
+                model_path=selection.model_path,
+                use_cuda=settings.piper_use_cuda,
+                options=_request_voice_options(resolved_options, options),
+            )
+        except piper_inprocess.InProcessUnavailable:
+            samples = None
+        except Exception as exc:
+            logger.warning("In-process Piper failed (%s); using the subprocess", type(exc).__name__)
+            samples = None
+        if samples is not None:
+            if not len(samples):
+                raise EmptyOutputError("Piper produced no audio output")
+            return samples
     cmd = _build_piper_cmd_for_request(selection, resolved_options, options)
     try:
         result = subprocess.run(

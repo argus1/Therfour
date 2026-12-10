@@ -4,7 +4,7 @@ Usage:
     python scripts/run_tier_a_simulations.py
 
 Requires LM Studio running at http://10.0.0.132:1234 with:
-  - deepseek-r1-distill-qwen-7b-uncensored-reasoner-i1   (Terris LLM)
+  - deepseek-r1-distill-qwen-7b-uncensored-reasoner-i1   (Therese LLM)
   - kunoichi-dpo-v2-7b-imatrix                            (caller model)
 """
 
@@ -91,7 +91,7 @@ async def run_scenario(scenario: dict) -> dict:
     for t in report.turns:
         print(f"  [Turn {t.turn_index}]")
         print(f"    CALLER   : {t.caller_text}")
-        print(f"    TERRIS   : {t.assistant_text[:200]}{'...' if len(t.assistant_text) > 200 else ''}")
+        print(f"    THERESE  : {t.assistant_text[:200]}{'...' if len(t.assistant_text) > 200 else ''}")
         if t.transfer_target:
             print(f"    TRANSFER : {t.transfer_target}")
         print()
@@ -135,7 +135,7 @@ async def main():
         "# Tier A Simulation Benchmark Report",
         f"\n**Date**: {ts}  ",
         "**Tier**: A — headless (no audio)  ",
-        "**Terris LLM**: deepseek-r1-distill-qwen-7b-uncensored-reasoner-i1  ",
+        "**Therese LLM**: deepseek-r1-distill-qwen-7b-uncensored-reasoner-i1  ",
         "**Caller model**: kunoichi-dpo-v2-7b-imatrix  ",
         "**LM Studio**: http://10.0.0.132:1234\n",
         "---\n",
@@ -162,7 +162,7 @@ async def main():
         for t in rep["turns"]:
             md_lines.append(f"**Turn {t['turn_index']}**")
             md_lines.append(f"- *Caller*: {t['caller_text']}")
-            md_lines.append(f"- *Terris*: {t['assistant_text'][:300]}{'...' if len(t['assistant_text']) > 300 else ''}")
+            md_lines.append(f"- *Therese*: {t['assistant_text'][:300]}{'...' if len(t['assistant_text']) > 300 else ''}")
             if t.get("transfer_target"):
                 md_lines.append(f"- **TRANSFER → `{t['transfer_target']}`**")
             md_lines.append("")

@@ -2,8 +2,9 @@
 
 Signatures use Twilio's form algorithm against the exact configured external
 HTTPS URL (also for the HTTP WebSocket upgrade), with no proxy-header trust.
-In-memory grants deliberately reserve the only call slot for their full lifetime,
-including transfers/disconnects. They are NOT a distributed/host workload lock.
+In-memory grants deliberately reserve a call slot (default one, see
+``telephony_max_concurrent_calls``) for their full lifetime, including
+transfers/disconnects. They are NOT a distributed/host workload lock.
 """
 
 from __future__ import annotations
@@ -131,11 +132,16 @@ class CallGrant:
 
 
 class Admission:
-    """One active/pending call per worker; no await between check and mutation."""
+    """Up to ``telephony_max_concurrent_calls`` active/pending calls per worker.
+
+    No await between check and mutation. Each call has its own grant, token,
+    deadline and replay record, so concurrency never relaxes per-call checks.
+    """
 
     def __init__(self) -> None:
         self.lock = threading.RLock()
-        self.grant: CallGrant | None = None
+        # CallSid -> grant, in admission order.
+        self.grants: dict[str, CallGrant] = {}
         # Bounded replay protection for this process lifetime. When full, refuse
         # new calls rather than evicting old identities and enabling replays.
         self.seen_calls: set[str] = set()
@@ -160,49 +166,58 @@ class Admission:
                 deny(429)
             self.buckets[source] = (tokens - 1, now)
 
-    def _current(self) -> CallGrant | None:
-        grant = self.grant
+    @property
+    def grant(self) -> CallGrant | None:
+        """Most recently admitted grant (the only one when the cap is 1)."""
+        with self.lock:
+            return next(reversed(self.grants.values()), None)
+
+    def _prune(self) -> None:
+        now = time.monotonic()
+        # A timed-out but still attached session keeps its slot until it detaches.
+        for call_sid in [sid for sid, g in self.grants.items() if now >= g.deadline and not g.attached]:
+            del self.grants[call_sid]
+
+    def _current(self, call_sid: object) -> CallGrant | None:
+        self._prune()
+        grant = self.grants.get(call_sid) if isinstance(call_sid, str) else None
         if grant is not None and time.monotonic() >= grant.deadline:
-            # Never overlap a timed-out but not yet cancelled session.
-            if not grant.attached:
-                self.grant = None
-            return None
+            return None  # Never overlap a timed-out but not yet cancelled session.
         return grant
 
     def admit(self, form, *, callback: bool = False) -> CallGrant:
         with self.lock:
-            grant = self._current()
+            grant = self._current(form["CallSid"])
             if callback:
-                if (grant is None or grant.call_sid != form["CallSid"]
-                        or grant.caller != form["From"] or grant.attached
+                if (grant is None or grant.caller != form["From"] or grant.attached
                         or not grant.reopen_pending):
                     deny()
                 grant.token = secrets.token_urlsafe(32)
                 grant.reopen_pending = False
                 grant.stream_sid = ""
                 return grant
-            if grant is not None:
-                if grant.call_sid == form["CallSid"] and grant.caller == form["From"] and not grant.stream_sid:
+            if form["CallSid"] in self.grants:
+                if grant is not None and grant.caller == form["From"] and not grant.stream_sid:
                     return grant  # Safe provider retry before start; no extra slot.
                 deny(409)
-            if self.grant is not None:  # Expired session still cleaning up.
-                deny(409)
+            if len(self.grants) >= settings.telephony_max_concurrent_calls:
+                deny(409)  # Includes expired sessions still cleaning up.
             if form["CallSid"] in self.seen_calls:
                 deny(409)
             if len(self.seen_calls) >= 1024:
                 deny(503)
             grant = CallGrant(str(form["CallSid"]), str(form["From"]),
                               time.monotonic() + settings.telephony_call_timeout_s)
-            self.grant = grant
+            self.grants[grant.call_sid] = grant
             self.seen_calls.add(grant.call_sid)
             return grant
 
     def claim(self, message: dict) -> CallGrant:
         with self.lock:
-            grant = self._current()
             start = message.get("start")
             if not isinstance(start, dict):
                 deny()
+            grant = self._current(start.get("callSid"))
             params = start.get("customParameters")
             stream_sid = start.get("streamSid", "")
             if (grant is None or grant.attached or grant.stream_sid
@@ -222,8 +237,8 @@ class Admission:
 
     def owned(self, call_sid: str) -> CallGrant:
         with self.lock:
-            grant = self._current()
-            if grant is None or not grant.attached or grant.call_sid != call_sid:
+            grant = self._current(call_sid)
+            if grant is None or not grant.attached:
                 raise ValueError("Sandbox call ownership required")
             return grant
 

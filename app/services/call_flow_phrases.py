@@ -14,10 +14,10 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_OPENERS = [
     "You have reached the harm reduction helpline. How can I help you today?",
-    "Hi, this is Terris with the harm reduction line. What would be most helpful right now?",
+    "Hi, this is Therese with the harm reduction line. What would be most helpful right now?",
     "Thanks for calling. I'm here with you - what do you need support with today?",
     "Welcome to the harm reduction helpline. Tell me what is going on and we'll take it step by step.",
-    "Hello, I'm Terris. How can I support you right now?",
+    "Hello, I'm Therese. How can I support you right now?",
 ]
 
 _DEFAULT_TERMINATORS = [

@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from threading import RLock
+from threading import Condition, RLock
 from typing import Literal, Optional
 
 import ctranslate2
@@ -24,7 +24,7 @@ from app.services.whisper_runtime import select_compute_type
 
 logger = logging.getLogger(__name__)
 
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt")
+_executor = ThreadPoolExecutor(max_workers=max(2, settings.whisper_num_workers), thread_name_prefix="stt")
 
 STTBackendName = Literal["whisper", "sherpa", "riva"]
 
@@ -79,6 +79,10 @@ class _WhisperBackend(STTBackend):
         self._cpu_fallback_used = False
         # A failed GPU model must not be replaced while another call uses it.
         self._lock = RLock()
+        # Shared-decode bookkeeping, only used when whisper_num_workers > 1.
+        self._cv = Condition(self._lock)
+        self._active = 0
+        self._draining = False
 
     def _load(self) -> WhisperModel:
         if self._model is None:
@@ -96,10 +100,14 @@ class _WhisperBackend(STTBackend):
                 settings.whisper_model,
                 self._device, self._compute_type, requested_device, settings.whisper_compute_type,
             )
+            model_kwargs = {}
+            if settings.whisper_num_workers > 1:
+                model_kwargs["num_workers"] = settings.whisper_num_workers
             self._model = WhisperModel(
                 settings.whisper_model,
                 device=self._device,
                 compute_type=self._compute_type,
+                **model_kwargs,
             )
             logger.info("Whisper model ready: device=%s compute_type=%s", self._device, self._compute_type)
         return self._model
@@ -147,6 +155,8 @@ class _WhisperBackend(STTBackend):
         )
 
     def transcribe(self, audio: np.ndarray, language: Optional[str]) -> TranscriptionResult:
+        if settings.whisper_num_workers > 1:
+            return self._transcribe_shared(audio, language)
         with self._lock:
             for execution in range(2):
                 try:
@@ -167,6 +177,52 @@ class _WhisperBackend(STTBackend):
                 # Leave the exception scope before releasing memory and retrying:
                 # the traceback can retain the failing CUDA model/generator.
                 gc.collect()
+        raise RuntimeError("Whisper execution retry exhausted")
+
+    def _transcribe_shared(self, audio: np.ndarray, language: Optional[str]) -> TranscriptionResult:
+        """Decode concurrently; only model load and CUDA-to-CPU replacement are exclusive.
+
+        A failed GPU model is replaced only after every in-flight decode that
+        holds it has finished, and new callers wait while that replacement drains.
+        """
+        for execution in range(2):
+            with self._cv:
+                while self._draining:
+                    self._cv.wait()
+                model = self._load()
+                device = self._device
+                self._active += 1
+            try:
+                result = self._decode(audio, language, model)
+                if self._cpu_fallback_used:
+                    result = result.model_copy(update={"fallback_used": True})
+                return result
+            except (RuntimeError, OSError) as exc:
+                if device != "cuda" or execution != 0:
+                    raise
+                failure = exc
+            finally:
+                with self._cv:
+                    self._active -= 1
+                    self._cv.notify_all()
+            logger.warning(
+                "Whisper CUDA initialization/inference failed (%s: %s); "
+                "falling back to CPU with a supported INT8/FP32 compute type",
+                type(failure).__name__, failure,
+            )
+            with self._cv:
+                if not self._cpu_fallback_used:
+                    self._draining = True
+                    try:
+                        while self._active > 0:
+                            self._cv.wait()
+                        self._model = None
+                        self._cpu_fallback_used = True
+                    finally:
+                        self._draining = False
+                        self._cv.notify_all()
+            del failure, model
+            gc.collect()
         raise RuntimeError("Whisper execution retry exhausted")
 
     def _decode(

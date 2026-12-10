@@ -691,14 +691,14 @@ def test_parse_transfer_directive_extracts_target_and_spoken_reply() -> None:
 def test_parse_transfer_directive_v2_extracts_metadata() -> None:
     directive, spoken = parse_transfer_directive(
         "TRANSFER:sip:sip:agent@example.com\n"
-        "TRANSFER-META:forwarded-by=Terris;topic=overdose;priority=high\n"
+        "TRANSFER-META:forwarded-by=Therese;topic=overdose;priority=high\n"
         "Connecting now."
     )
     assert directive is not None
     assert directive.target_kind == "sip"
     assert directive.target == "sip:agent@example.com"
     assert directive.metadata == {
-        "forwarded-by": "Terris",
+        "forwarded-by": "Therese",
         "topic": "overdose",
         "priority": "high",
     }
@@ -729,11 +729,11 @@ def test_build_transfer_twiml_adds_sip_headers(monkeypatch) -> None:
         "sip",
         "sip:agent@example.com",
         "Connecting now.",
-        metadata={"forwarded-by": "Terris", "topic": "support", "priority": "normal"},
+        metadata={"forwarded-by": "Therese", "topic": "support", "priority": "normal"},
     )
 
     assert "<Sip>sip:agent@example.com?" in twiml
-    assert "x-forwarded-by=Terris" in twiml
+    assert "x-forwarded-by=Therese" in twiml
     assert "x-topic=support" in twiml
     assert "x-priority=normal" in twiml
 
@@ -745,7 +745,7 @@ def test_build_transfer_twiml_rejects_number_metadata_in_strict_mode(monkeypatch
             "number",
             "988",
             "Connecting now.",
-            metadata={"forwarded-by": "Terris"},
+            metadata={"forwarded-by": "Therese"},
         )
 
 

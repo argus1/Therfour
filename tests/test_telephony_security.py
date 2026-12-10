@@ -617,3 +617,64 @@ async def test_transfer_session_uses_fixed_callback_origin(sandbox, monkeypatch)
     assert await session._transfer_call(telephony.TransferDirective("number", TARGET, {}),
                                         "Synthetic", enable_post_call_reopen=True)
     assert ET.fromstring(captured[0]).find("Dial").get("action") == ORIGIN + "/calls/transfer-completed"
+
+def test_concurrent_call_cap_admits_n_distinct_calls(sandbox, monkeypatch):
+    client, _ = sandbox
+    monkeypatch.setattr(settings, "telephony_max_concurrent_calls", 3)
+    sids = ["CA" + c * 32 for c in "123"]
+    tokens = [ET.fromstring(post(client, params=form(CallSid=sid)).text)
+              .find("./Connect/Stream/Parameter").get("value") for sid in sids]
+    assert len(set(tokens)) == 3
+    assert len(security.admission.grants) == 3
+    # The cap is a hard bound, and a webhook retry still does not take a slot.
+    assert post(client, params=form(CallSid="CA" + "4" * 32)).status_code == 409
+    assert post(client, params=form(CallSid=sids[0])).status_code == 200
+    assert len(security.admission.grants) == 3
+
+
+def test_concurrent_calls_have_independent_tokens_and_ownership(sandbox, monkeypatch):
+    client, sessions = sandbox
+    monkeypatch.setattr(settings, "telephony_max_concurrent_calls", 2)
+    sid_a, sid_b = "CA" + "1" * 32, "CA" + "2" * 32
+    token_a = ET.fromstring(post(client, params=form(CallSid=sid_a)).text).find("./Connect/Stream/Parameter").get("value")
+    token_b = ET.fromstring(post(client, params=form(CallSid=sid_b)).text).find("./Connect/Stream/Parameter").get("value")
+    # A's token cannot claim B's call and vice versa.
+    for sid, token in ((sid_a, token_b), (sid_b, token_a)):
+        with client.websocket_connect("/calls/stream", headers=ws_headers()) as ws:
+            ws.send_json(start(token, callSid=sid))
+            with pytest.raises(WebSocketDisconnect):
+                ws.receive_text()
+    assert not sessions
+    with client.websocket_connect("/calls/stream", headers=ws_headers()) as ws_a, \
+            client.websocket_connect("/calls/stream", headers=ws_headers()) as ws_b:
+        ws_a.send_json(start(token_a, callSid=sid_a))
+        ws_b.send_json(start(token_b, callSid=sid_b))
+        assert ws_a.receive_text() == "validated"
+        assert ws_b.receive_text() == "validated"
+        assert len(sessions) == 2
+        assert security.admission.owned(sid_a).call_sid == sid_a
+        assert security.admission.owned(sid_b).call_sid == sid_b
+        with pytest.raises(ValueError):
+            security.admission.owned("CA" + "3" * 32)
+
+
+def test_expired_detached_call_frees_only_its_own_slot(sandbox, monkeypatch):
+    client, _ = sandbox
+    monkeypatch.setattr(settings, "telephony_max_concurrent_calls", 2)
+    sid_a, sid_b = "CA" + "1" * 32, "CA" + "2" * 32
+    post(client, params=form(CallSid=sid_a))
+    post(client, params=form(CallSid=sid_b))
+    assert post(client, params=form(CallSid="CA" + "3" * 32)).status_code == 409
+    security.admission.grants[sid_a].deadline = time.monotonic() - 1
+    assert post(client, params=form(CallSid="CA" + "3" * 32)).status_code == 200
+    assert set(security.admission.grants) == {sid_b, "CA" + "3" * 32}
+    # Replay protection is unchanged: the expired call id can never be re-admitted.
+    security.admission.grants[sid_b].deadline = time.monotonic() - 1
+    assert post(client, params=form(CallSid=sid_a)).status_code == 409
+
+
+def test_concurrent_call_setting_is_bounded():
+    assert Settings(_env_file=None).telephony_max_concurrent_calls == 1
+    for value in (0, 9):
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, telephony_max_concurrent_calls=value)

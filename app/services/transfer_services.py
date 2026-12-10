@@ -1,6 +1,6 @@
 """Transfer services catalog utilities.
 
-Loads and validates custom-transfer services from JSON configuration so Terris
+Loads and validates custom-transfer services from JSON configuration so Therese
 can only offer configured service destinations for non-emergency transfers.
 """
 

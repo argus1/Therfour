@@ -199,7 +199,7 @@ def test_transfer_harness_sip_adds_custom_headers(client: TestClient, monkeypatc
         json={
             "target_kind": "sip",
             "target": "sip:agent@example.com",
-            "forwarded_by": "Terris",
+            "forwarded_by": "Therese",
             "topic": "overdose",
             "priority": "high",
         },
@@ -208,7 +208,7 @@ def test_transfer_harness_sip_adds_custom_headers(client: TestClient, monkeypatc
     assert resp.status_code == 200
     twiml = resp.json()["twiml"]
     assert "<Sip>sip:agent@example.com?" in twiml
-    assert "x-forwarded-by=Terris" in twiml
+    assert "x-forwarded-by=Therese" in twiml
     assert "x-topic=overdose" in twiml
     assert "x-priority=high" in twiml
 
@@ -222,7 +222,7 @@ def test_transfer_harness_number_metadata_strict_mode_rejected(client: TestClien
         json={
             "target_kind": "number",
             "target": "988",
-            "forwarded_by": "Terris",
+            "forwarded_by": "Therese",
         },
     )
 

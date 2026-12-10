@@ -89,7 +89,7 @@ async def main():
         if ok:
             terris_model = DEEPSEEK_ID
             caller_model = KUNOICHI_ID
-            model_decision_reason = "DeepSeek available and responsive; using DeepSeek for Terris and Kunoichi for caller"
+            model_decision_reason = "DeepSeek available and responsive; using DeepSeek for Therese and Kunoichi for caller"
         else:
             model_decision_reason = f"DeepSeek available but not responsive ({reason}); using Kunoichi for both"
     elif kunoichi_available:
@@ -122,7 +122,7 @@ async def main():
                     frustration_hangup_threshold=7,
                     force_low_confidence_every_n_turns=3,
                     use_live_therfour_llm=True,
-                    opening_message="Hi, this is Terris. I am here to support you. What would help most right now?",
+                    opening_message="Hi, this is Therese. I am here to support you. What would help most right now?",
                 )
                 caller_cfg = CallerModelConfig(
                     provider="lmstudio",
@@ -168,7 +168,7 @@ async def main():
             terris_model = KUNOICHI_ID
             caller_model = KUNOICHI_ID
             model_decision_reason = (
-                f"Initial DeepSeek Terris run failed during full simulation ({exc}); "
+                f"Initial DeepSeek Therese run failed during full simulation ({exc}); "
                 "fallback applied to Kunoichi for both agents"
             )
             runs = await execute_runs(terris_model, caller_model)
@@ -202,7 +202,7 @@ async def main():
     lines.append(f"# Tier A Call-Turn Sequence Validation ({stamp})")
     lines.append("")
     lines.append("## Model Selection")
-    lines.append(f"- Terris model: {terris_model}")
+    lines.append(f"- Therese model: {terris_model}")
     lines.append(f"- Caller model: {caller_model}")
     lines.append(f"- Decision basis: {model_decision_reason}")
     lines.append("")

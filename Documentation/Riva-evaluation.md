@@ -147,7 +147,7 @@ detected as `es` by Whisper at 0.97-1.00 confidence; direct Spanish reply 0.6 s
 unchanged; the English retrieval query was correct. Known limits: Qwen2.5-3B
 leaves "naloxone" unlocalized in sandwiched replies even when asked for
 "naloxona"; Whisper `small` transcribed "naloxona" as "analoxona"; Spanish
-only covers the Terris call flow, while the greeting opener and
+only covers the Therese call flow, while the greeting opener and
 `/calls/transfer-completed` `<Say>` in `app/api/routes/calls.py` remain
 English. Riva was not run, so this is not a Riva comparison.
 

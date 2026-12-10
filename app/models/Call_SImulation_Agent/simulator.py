@@ -81,7 +81,7 @@ class SimulationConfig:
     scripted_caller_turns: tuple[str, ...] = ()
     caller_persona_path: str = ""
     opening_message: str = (
-        "Hi, this is Terris. I am here with you. What name would you like me to use for you today?"
+        "Hi, this is Therese. I am here with you. What name would you like me to use for you today?"
     )
 
 
@@ -430,10 +430,10 @@ class CallSimulationAgent:
                 return scripted
 
         system_prompt = (
-            "You are role-playing only the caller in a phone conversation with Terris. "
+            "You are role-playing only the caller in a phone conversation with Therese. "
             "Stay in first person as the caller and keep each response to one short sentence. "
             "Never output markdown headers, never output TRANSFER directives, never output XML tags, and never "
-            "speak as Terris or as a policy narrator. If asked yes/no questions, answer directly in natural speech."
+            "speak as Therese or as a policy narrator. If asked yes/no questions, answer directly in natural speech."
         )
         if self._caller_persona:
             system_prompt = (

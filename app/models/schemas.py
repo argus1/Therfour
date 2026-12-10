@@ -409,7 +409,7 @@ class CallSimulationReportRequest(BaseModel):
     force_low_confidence_every_n_turns: int = Field(default=0, ge=0, le=32)
     use_live_therfour_llm: bool = False
     opening_message: str = (
-        "Hi, this is Terris. I am here with you. What name would you like me to use for you today?"
+        "Hi, this is Therese. I am here with you. What name would you like me to use for you today?"
     )
     caller_provider: Literal["ollama", "lmstudio"] = "ollama"
     caller_base_url: str = ""

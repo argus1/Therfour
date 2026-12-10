@@ -88,6 +88,13 @@ def test_system_prompt_mentions_multilingual() -> None:
     assert "multilingual" in llm_service.HARM_REDUCTION_SYSTEM_PROMPT.lower()
 
 
+def test_system_prompt_gives_persona_name_without_claiming_to_be_human() -> None:
+    prompt = llm_service.HARM_REDUCTION_SYSTEM_PROMPT
+    assert "Therese" in prompt
+    assert "automated voice assistant" in prompt
+    assert "Never claim to be a human" in prompt
+
+
 def test_system_prompt_mentions_scope_boundary_and_crisis_routing() -> None:
     """The system prompt should define scope boundaries and crisis routing details."""
     prompt = llm_service.HARM_REDUCTION_SYSTEM_PROMPT.lower()

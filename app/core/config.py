@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     telephony_max_frame_bytes: int = Field(default=16384, ge=1024, le=65536)
     telephony_max_audio_bytes: int = Field(default=6400, ge=160, le=8000)
     telephony_max_body_bytes: int = Field(default=16384, ge=1024, le=65536)
+    # Simultaneous admitted sandbox calls per worker. Each admitted call still has its own
+    # grant, token, deadline and replay record; raise only after a load test of the host.
+    telephony_max_concurrent_calls: int = Field(default=1, ge=1, le=8)
     # Per-source token bucket for sandbox entry points (refill/minute, burst capacity).
     telephony_rate_per_minute: int = Field(default=10, ge=1, le=60)
     telephony_rate_burst: int = Field(default=5, ge=1, le=10)
@@ -111,7 +114,7 @@ class Settings(BaseSettings):
     # Post-call re-engagement behavior for 911/988 transfers:
     # - off: never request post-call reopening
     # - auto: always request reopening after operator disconnects
-    # - prompt: ask the caller before transfer whether Terris should reopen
+    # - prompt: ask the caller before transfer whether Therese should reopen
     transfer_post_call_reopen_mode: Literal["off", "auto", "prompt"] = "off"
     # Controls whether custom (non-911/988) transfers are selected from the
     # transfer services catalog file.
@@ -121,7 +124,7 @@ class Settings(BaseSettings):
     # Post-call re-engagement behavior for custom transfers:
     # - off: never reopen after destination disconnects
     # - auto: always reopen after destination disconnects
-    # - prompt: ask caller before transfer whether Terris should reopen
+    # - prompt: ask caller before transfer whether Therese should reopen
     transfer_custom_post_call_reopen_mode: Literal["off", "auto", "prompt"] = "off"
     # Deprecated compatibility flag. If true and mode is "off", behavior maps to
     # "auto" to preserve previous deployments.
@@ -141,6 +144,9 @@ class Settings(BaseSettings):
     # Explicit supported types are honored; auto/unsupported types negotiate
     # against CTranslate2's runtime capabilities. CUDA errors retry once on CPU.
     whisper_compute_type: str = "int8"
+    # CTranslate2 replicas. 1 serializes decodes under one lock (previous behavior);
+    # >1 lets that many callers decode in parallel at the cost of extra model memory.
+    whisper_num_workers: int = Field(default=1, ge=1, le=8)
     # None → auto-detect; set to e.g. "en" to force a language
     whisper_language: Optional[str] = None
     whisper_fallback_enabled: bool = True
@@ -222,6 +228,13 @@ class Settings(BaseSettings):
     # JSON catalog path that maps Piper voice ids/aliases to model paths.
     piper_voices_config_path: str = "app/core/piper_voices.json"
     piper_binary: str = "piper"
+    # Opt-in: keep each Piper voice loaded in-process instead of spawning a CLI per
+    # utterance. Falls back to the subprocess on any failure. piper_use_cuda needs
+    # onnxruntime-gpu; without it the session silently stays on CPU (logged).
+    piper_inprocess_enabled: bool = False
+    piper_use_cuda: bool = False
+    # Threads available to blocking TTS calls (all backends share one pool).
+    tts_executor_workers: int = Field(default=2, ge=1, le=16)
     # Experimental opt-in, ready cached engines only; original Piper always backs up.
     piper_tensorrt_cache_dir: str = "models/piper/tensorrt"
     piper_tensorrt_binary: str = "trtexec"

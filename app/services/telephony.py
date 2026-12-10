@@ -1328,7 +1328,7 @@ class CallSession:
 
             if should_reopen:
                 # After the 911/988 operator hangs up, Twilio POSTs to this URL so
-                # Terris can re-engage the caller. Full 3-party monitoring during the
+                # Therese can re-engage the caller. Full 3-party monitoring during the
                 # emergency call is NOT possible via Media Streams - the bridge is
                 # direct. This only provides post-operator-hangup re-engagement.
                 scheme = "https"
@@ -1365,7 +1365,7 @@ def parse_transfer_directive(reply: str) -> tuple[Optional[TransferDirective], s
       TRANSFER:number:+14155551212
       TRANSFER:sip:sip:agent@example.com
     Optional second line:
-      TRANSFER-META:forwarded-by=Terris;topic=overdose;priority=high
+      TRANSFER-META:forwarded-by=Therese;topic=overdose;priority=high
     """
     stripped = reply.strip()
     if not stripped:
@@ -1462,12 +1462,12 @@ def _default_transfer_announcement(target: str, language: str | None = None) -> 
 
 
 def _transfer_confirmation_prompt(target: str, language: str | None = None) -> str:
-    """Return the verbal confirmation question Terris asks before a transfer."""
+    """Return the verbal confirmation question Therese asks before a transfer."""
     return localization.phrase(f"transfer_confirm_{_target_key(target)}", language)
 
 
 def _post_call_reopen_prompt(target: str, language: str | None = None) -> str:
-    """Ask caller whether Terris should re-open after operator disconnects."""
+    """Ask caller whether Therese should re-open after operator disconnects."""
     return localization.phrase(f"reopen_prompt_{_target_key(target)}", language)
 
 

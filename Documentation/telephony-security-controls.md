@@ -55,13 +55,25 @@ identity changes, malformed JSON/base64, oversized/binary frames and mismatched
 stream IDs are rejected before pipeline delivery. Session close/timeout joins
 call tasks and cancels buffers/timers using the existing session cleanup.
 
-Exactly one pending/active call slot is reserved **per process** for the full
-configured lifetime, even after disconnect or during a transfer's socket gap.
-Webhook retries before the first start reuse the grant; a different call is
-rejected. Consumed CallSids are remembered for the process lifetime, capped at
-1,024; cache exhaustion fails closed instead of evicting replay protection.
-Restart loses these records. This is deliberately conservative: a completed
-test call can leave admission closed until its original deadline.
+Up to `TELEPHONY_MAX_CONCURRENT_CALLS` pending/active call slots (default 1,
+maximum 8) are reserved **per process**, each for that call's full configured
+lifetime, even after disconnect or during a transfer's socket gap. Every call has
+its own grant, stream token and ownership record keyed by CallSid. Webhook
+retries of the same CallSid before the first start reuse its grant; a call beyond
+the cap is rejected with 409. Consumed CallSids are remembered for the process
+lifetime, capped at 1,024; cache exhaustion fails closed instead of evicting
+replay protection. The per-source rate limit is unchanged. Restart loses these
+records. This is deliberately conservative: a completed test call can occupy its
+slot until its original deadline.
+
+Raising the cap is only an admission change. Whisper (`WHISPER_NUM_WORKERS`),
+Ollama (`OLLAMA_NUM_PARALLEL`, `OLLAMA_MAX_QUEUE`, both honored by the telephony
+Compose profile and kept at 1 by the private synthetic profile) and Piper
+(`PIPER_INPROCESS_ENABLED`, `PIPER_USE_CUDA`, `TTS_EXECUTOR_WORKERS`) default to
+the previous single-call settings. A safe number of simultaneous callers has not
+been measured on the T4 host; run `scripts/call_load_test.py` there with the
+deployed settings and raise the cap only as far as its p95 turn latency and
+failure counts allow. Non-sandbox `/calls/stream` still has no call cap.
 
 Callbacks additionally require an owned, pending successful transfer and a
 detached stream; they rotate the stream token without extending the deadline.

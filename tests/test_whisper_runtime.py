@@ -336,3 +336,63 @@ def test_concurrent_calls_do_not_replace_model_during_lazy_cuda_decode(runtime, 
         call("offline-test-model", device="cuda", compute_type="float16"),
         call("offline-test-model", device="cpu", compute_type="int8"),
     ]
+
+def test_single_worker_never_passes_num_workers(runtime):
+    runtime.backend.transcribe(runtime.audio, "en")
+    assert "num_workers" not in runtime.constructor.call_args.kwargs
+
+
+def test_multiple_workers_pass_replica_count_and_decode_in_parallel(runtime, monkeypatch):
+    monkeypatch.setattr(stt.settings, "whisper_num_workers", 2)
+    both_inside = __import__("threading").Barrier(2, timeout=5)
+
+    def overlapping_decode(*args, **kwargs):
+        both_inside.wait()  # Only passes if two decodes run at the same time.
+        return _successful_decode()
+
+    runtime.cuda_model.transcribe.side_effect = overlapping_decode
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(runtime.backend.transcribe, runtime.audio, "en") for _ in range(2)]
+        results = [future.result(timeout=10) for future in futures]
+
+    assert all(result.text == "hello world" and not result.fallback_used for result in results)
+    runtime.constructor.assert_called_once_with(
+        "offline-test-model", device="cuda", compute_type="float16", num_workers=2,
+    )
+
+
+def test_shared_cuda_failure_waits_for_in_flight_decode_before_replacing_model(runtime, monkeypatch):
+    monkeypatch.setattr(stt.settings, "whisper_num_workers", 2)
+    slow_entered = Event()
+    release_slow = Event()
+    calls = []
+
+    def cuda_decode(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            slow_entered.set()
+            if not release_slow.wait(timeout=5):
+                raise AssertionError("slow decode was never released")
+            return _successful_decode()
+        raise RuntimeError("CUDA failed on the second caller")
+
+    runtime.cuda_model.transcribe.side_effect = cuda_decode
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        slow = executor.submit(runtime.backend.transcribe, runtime.audio, "en")
+        assert slow_entered.wait(timeout=5)
+        failing = executor.submit(runtime.backend.transcribe, runtime.audio, "en")
+        try:
+            with pytest.raises(Exception):
+                failing.result(timeout=0.5)  # Blocked: the slow decode still uses the GPU model.
+            assert runtime.constructor.call_count == 1
+            runtime.cpu_model.transcribe.assert_not_called()
+        finally:
+            release_slow.set()
+        slow_result, failing_result = slow.result(timeout=5), failing.result(timeout=5)
+
+    assert slow_result.text == failing_result.text == "hello world"
+    assert failing_result.fallback_used is True
+    assert runtime.constructor.call_args_list == [
+        call("offline-test-model", device="cuda", compute_type="float16", num_workers=2),
+        call("offline-test-model", device="cpu", compute_type="int8", num_workers=2),
+    ]
