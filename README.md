@@ -8,6 +8,10 @@ and harm-prevention](https://doi.org/10.1080/13811118.2020.1823916) helplines. I
 all AI inference locally, and returns synthesised speech – no data ever leaves
 your infrastructure.
 
+
+https://github.com/user-attachments/assets/c059f2bb-b867-4151-9b43-f74eb6434d6a
+
+
 ```mermaid
 flowchart TD
      Caller[Caller] --> Twilio[Twilio]
