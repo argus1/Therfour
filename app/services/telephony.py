@@ -253,6 +253,9 @@ class CallSession:
                 if self._call_sid:
                     self._session_id = self._call_sid
                 logger.info("Stream started – SID: %s", self._stream_sid)
+                if settings.telephony_sandbox_enabled:
+                    self._processing = True
+                    self._spawn_task(self._greet_twilio_sandbox())
             elif event == "media":
                 await self._on_media(msg["media"]["payload"])
             elif event == "stop":
@@ -264,6 +267,19 @@ class CallSession:
                     if flushed is not None:
                         self._enqueue_turn(flushed)
                 break
+
+    async def _greet_twilio_sandbox(self) -> None:
+        self._active_turn_task = asyncio.current_task()
+        try:
+            await self._speak_text("Hello, I'm Therese. How can I help you today?", "en")
+        except asyncio.CancelledError:
+            logger.info("Sandbox greeting interrupted")
+        except Exception:
+            logger.error("Sandbox greeting failed")
+        finally:
+            if self._active_turn_task is asyncio.current_task():
+                self._active_turn_task = None
+            self._finish_turn_processing()
 
     # ── Media handling ────────────────────────────────────────────────────────
 

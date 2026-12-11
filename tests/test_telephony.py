@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 from collections import deque
 
 import numpy as np
@@ -136,6 +137,67 @@ class _FakeSpeechDetector:
 
     def flush(self):
         return None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sandbox_enabled", [True, False])
+async def test_twilio_sandbox_greets_after_stream_start(monkeypatch, sandbox_enabled) -> None:
+    monkeypatch.setattr(settings, "telephony_sandbox_enabled", sandbox_enabled)
+    greeting_finished = asyncio.Event()
+
+    class Socket(_DummyWebSocket):
+        async def iter_text(self):
+            yield json.dumps({"event": "start", "streamSid": "MZ123"})
+            if sandbox_enabled:
+                await asyncio.wait_for(greeting_finished.wait(), timeout=1)
+            yield json.dumps({"event": "stop"})
+
+    session = CallSession(Socket())
+    spoken = []
+
+    async def speak(text, language):
+        spoken.append((session._stream_sid, text, language))
+        greeting_finished.set()
+
+    monkeypatch.setattr(session, "_speak_text", speak)
+    await session.handle()
+    await session.aclose()
+
+    if sandbox_enabled:
+        assert spoken == [("MZ123", "Hello, I'm Therese. How can I help you today?", "en")]
+    else:
+        assert spoken == []
+
+
+@pytest.mark.asyncio
+async def test_twilio_sandbox_greeting_can_be_interrupted(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "telephony_sandbox_enabled", True)
+    started = asyncio.Event()
+    interrupted = asyncio.Event()
+
+    class Socket(_DummyWebSocket):
+        async def iter_text(self):
+            yield json.dumps({"event": "start", "streamSid": "MZ123"})
+            await asyncio.wait_for(started.wait(), timeout=1)
+            await session._interrupt_current_turn("caller_barge_in")
+            await asyncio.wait_for(interrupted.wait(), timeout=1)
+            yield json.dumps({"event": "stop"})
+
+    session = CallSession(Socket())
+
+    async def speak(text, language):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            interrupted.set()
+
+    monkeypatch.setattr(session, "_speak_text", speak)
+    await session.handle()
+    await session.aclose()
+
+    assert not session._processing
+    assert any('"event": "clear"' in message for message in session._ws.sent_messages)
 
 
 @pytest.mark.asyncio

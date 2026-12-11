@@ -185,6 +185,11 @@ STT -> LLM -> Piper responses, with call content redacted in logs
 `/health`, `/docs` and `/openapi.json` return 403 at the edge (probe health on the
 host through SSM instead).
 
+After the provider's test warning and stream connection, the sandbox session
+speaks a short introduction using the configured TTS backend. Caller speech can
+interrupt it, as with other assistant audio. Verify it is audible on a real test
+call; a successful webhook or stream connection alone does not establish this.
+
 Operational findings:
 
 - Twilio signs the WebSocket upgrade with the `wss://` Stream URL; webhooks are
